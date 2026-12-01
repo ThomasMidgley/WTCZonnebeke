@@ -490,7 +490,7 @@ Portainer > *Containers* > wtc-website > *Logs*. Elke foutmelding van Python sta
 | Webhook gaf 500 met "not a dict" | Oud probleem met stripe-bibliotheek v16 | Opgelost; de site leest nu de ruwe JSON |
 | Cyql-sync faalt met depth- of complexity-fout | Een vraag is te diep (max. 5) of te duur (max. 200) | Minder klassementen tonen; in de code vragen opsplitsen. Geen cyql\_schema draaien om te zoeken |
 | Cyql-sync faalt met budget-fout | Weekbudget van 5.000 op | Wachten tot maandag; niet herhaaldelijk op *Nu synchroniseren* drukken |
-| Inhoudswijziging in Wagtail is na een redeploy terug weg | seed\_site of een migratie zet bepaalde inhoud terug | Gekend en nog op te lossen; noteer welke pagina of instelling het was |
+| Inhoudswijziging in Wagtail is na een redeploy terug weg | seed\_site of een migratie zet bepaalde inhoud terug | Opgelost in december 2026: `seed_site` laat een bestaande site met rust. Gebeurt het toch nog, noteer welke pagina of instelling het was. |
 
 ### Een wijziging laten maken
 
