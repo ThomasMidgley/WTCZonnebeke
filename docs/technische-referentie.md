@@ -32,7 +32,7 @@ wtc-website ──> Microsoft 365 (aanmelden beheer + mail versturen via Graph)
 ### Wat gebeurt er bij elke start van de container
 
 1. `migrate`: de database wordt bijgewerkt naar de nieuwste versie.
-2. `seed_site`: maakt startinhoud aan die nog niet bestaat (pagina's, instellingen, webshop, lidgeld). Bestaande inhoud blijft staan.
+2. `seed_site`: op een lege database maakt het de startinhoud aan (pagina's, instellingen, webshop, lidgeld). Op een bestaande site past het niets aan: wat beheerders verwijderden, hernoemden of leegmaakten, komt niet terug. Enkel ontbrekende doorverwijzingen van de oude website worden opnieuw gezet.
 3. Een lus die elke nacht om BACKUP\_TIME (02:30) `backup_db` draait.
 4. `run_scheduler`: de Cyql-sync op het uur uit Cyql > Instellingen, en het opruimen van onbetaalde bestellingen.
 5. Gunicorn op poort 8000. De healthcheck vraagt elke minuut /gezond/ op.
@@ -144,7 +144,8 @@ Portainer > *Containers* > wtc-website > *Console* > Connect (/bin/sh):
 | `python manage.py backup_db` | Nu een back-up maken |
 | `python manage.py cyql_sync` | Nu Cyql synchroniseren |
 | `python manage.py createsuperuser` | Noodgebruiker (enkel met ALLOW\_PASSWORD\_LOGIN=1) |
-| `python manage.py seed_site` | Ontbrekende startinhoud aanmaken (wijzigt niets bestaands) |
+| `python manage.py seed_site` | Startinhoud op een lege database; op een bestaande site enkel ontbrekende doorverwijzingen |
+| `python manage.py seed_site --alles` | Ook op een bestaande site verwijderde startpagina's, sponsors en artikels opnieuw aanmaken (wijzigt niets bestaands) |
 | `python manage.py cyql_schema` | **Niet gebruiken** tenzij nodig: kost veel Cyql-budget |
 
 ## Cloudflare: DNS en tunnel
@@ -515,7 +516,11 @@ Voorbereiding vanaf 1 december 2026, live op 1 januari 2027.
 ### Op de dag zelf
 
 - [ ] Back-up maken (`backup_db`)
-- [ ] Stack: BASE\_URL op `https://www.wtc-zonnebeke.be`, SITE\_NOINDEX op 0
+- [ ] Stack: deze vier waarden (staan ook in `.env.example`):
+  - ALLOWED\_HOSTS = `wtc-zonnebeke.be,www.wtc-zonnebeke.be,wtczonnebeke.be,www.wtczonnebeke.be`
+  - CSRF\_TRUSTED\_ORIGINS = `https://wtc-zonnebeke.be,https://www.wtc-zonnebeke.be,https://wtczonnebeke.be,https://www.wtczonnebeke.be`
+  - BASE\_URL = `https://www.wtc-zonnebeke.be`
+  - SITE\_NOINDEX = `0`
 - [ ] Stripe: live sleutel in STRIPE\_SECRET\_KEY
 - [ ] Stripe: **nieuwe live webhook** op `https://www.wtc-zonnebeke.be/stripe/webhook/` (slash op het einde, snapshot, vier events) en het nieuwe whsec in STRIPE\_WEBHOOK\_SECRET
 - [ ] Stack updaten

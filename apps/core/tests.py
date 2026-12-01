@@ -34,6 +34,31 @@ class SiteTests(TestCase):
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 200)
 
+    def test_seed_keeps_admin_changes_on_existing_site(self):
+        # Bij elke start van de container draait seed_site: wat beheerders wijzigden, mag niet terugkomen.
+        from wagtail.contrib.redirects.models import Redirect
+
+        from apps.core.models import Sponsor
+        from apps.pages.models import CalendarPage, HomePage
+
+        home = HomePage.objects.get()
+        home.hero_button_page = None
+        home.save_revision().publish()
+        Sponsor.objects.filter(name="Deneut Sanitair").delete()
+        CalendarPage.objects.get().delete()
+        Redirect.objects.filter(old_path="/pagina/170").delete()
+
+        call_command("seed_site", verbosity=0)
+
+        self.assertIsNone(HomePage.objects.get().hero_button_page)
+        self.assertFalse(Sponsor.objects.filter(name="Deneut Sanitair").exists())
+        self.assertFalse(CalendarPage.objects.exists())
+        self.assertTrue(Redirect.objects.filter(old_path="/pagina/170").exists())  # QR- en oude links blijven werken
+
+        call_command("seed_site", "--alles", verbosity=0)
+        self.assertTrue(Sponsor.objects.filter(name="Deneut Sanitair").exists())
+        self.assertTrue(CalendarPage.objects.exists())
+
     def test_photo_block_renders(self):
         # Een foto in de inhoud van een pagina gaf een fout 500 (ongeldige image-tag).
         from wagtail.images import get_image_model

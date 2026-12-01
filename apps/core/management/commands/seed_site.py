@@ -113,8 +113,20 @@ LEGACY_REDIRECTS = {
 class Command(BaseCommand):
     help = "Maakt de startinhoud aan (pagina's, instellingen, sponsors, doorverwijzingen)."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--alles", action="store_true",
+            help="Ook op een bestaande site ontbrekende pagina's, sponsors en artikels opnieuw aanmaken.",
+        )
+
     @transaction.atomic
     def handle(self, *args, **options):
+        if HomePage.objects.exists() and not options.get("alles"):
+            # De site is al ingericht: wat de beheerders verwijderden, hernoemden of leegmaakten, blijft zo.
+            # Enkel ontbrekende doorverwijzingen van de oude website komen er opnieuw bij.
+            self.redirects(self.existing_pages())
+            self.stdout.write("Startinhoud bestaat al: niets aangepast.")
+            return
         home = self.home()
         pages = {"home": home}
         pages["lid-worden"] = self.lid_worden(home)
@@ -144,6 +156,19 @@ class Command(BaseCommand):
             home.hero_button_page = pages["lid-worden"]
             home.save_revision().publish()
         self.stdout.write(self.style.SUCCESS("Startinhoud is klaar."))
+
+    def existing_pages(self):
+        home = HomePage.objects.first()
+        found = {
+            "home": home,
+            "lid-worden": ContentPage.objects.child_of(home).filter(slug="lid-worden").first(),
+            "bestuur": BoardPage.objects.first(),
+            "clubreglement": RulesPage.objects.first(),
+            "contact": ContactPage.objects.first(),
+            "kalender": CalendarPage.objects.first(),
+            "klassement": RankingPage.objects.first(),
+        }
+        return {key: page for key, page in found.items() if page}
 
     # Pagina's -----------------------------------------------------------------
 
@@ -408,5 +433,5 @@ class Command(BaseCommand):
     def redirects(self, pages):
         for old_path, key in LEGACY_REDIRECTS.items():
             normalised = Redirect.normalise_path(old_path)
-            if not Redirect.objects.filter(old_path=normalised).exists():
+            if key in pages and not Redirect.objects.filter(old_path=normalised).exists():
                 Redirect.add_redirect(old_path, redirect_to=pages[key], is_permanent=True)
