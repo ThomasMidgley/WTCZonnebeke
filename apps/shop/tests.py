@@ -85,6 +85,14 @@ class ShopTests(ShopBase):
         self.assertContains(response, "(voorbestelling)")
         self.assertNotIn("sessionid", response.cookies)
 
+    def test_intro_keeps_paragraphs(self):
+        from .models import ShopPage
+
+        page = ShopPage.objects.get()
+        page.intro = "Eerste alinea.\n\nTweede alinea."
+        page.save_revision().publish()
+        self.assertContains(self.client.get("/shop/"), "<p>Eerste alinea.</p>\n\n<p>Tweede alinea.</p>", html=False)
+
     # ------------------------------------------------------------ mandje en bestelling
 
     def test_cart_and_checkout(self):

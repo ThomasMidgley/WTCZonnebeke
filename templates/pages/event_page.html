@@ -9,7 +9,7 @@
 </div>
 <div class="wrap content split">
   <div>
-    {% if page.intro %}<p><strong>{{ page.intro }}</strong></p>{% endif %}
+    {% if page.intro %}<p><strong>{{ page.intro|linebreaksbr }}</strong></p>{% endif %}
     {% include_block page.body %}
     {% with vid=page.video_url|youtube_id %}{% if vid %}
       <div class="video">

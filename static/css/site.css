@@ -142,6 +142,7 @@ p, ul, ol { margin: 0 0 1em; }
 .page-head { background: var(--surface); border-bottom: 1px solid var(--line); }
 .page-head .wrap { padding-block: 2rem; }
 .page-head p { color: var(--muted); font-size: 1.15rem; max-width: 50ch; margin: 0; }
+.page-head p + p { margin-top: .75rem; }
 .content { padding-block: 2rem 3rem; }
 
 /* Sponsors */
