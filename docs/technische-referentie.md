@@ -329,6 +329,8 @@ Terugbetalingen doe je in het Stripe-dashboard bij de betaling (*Terugbetalen*);
 
 Een artikel heeft een categorie (Algemeen, Dames, Heren) en één artikelnummer; een maat heeft geen heren/dames meer. Migratie `shop/0008` splitste elk artikel met heren- én damesmaten: het bestaande artikel werd het herenartikel, de damesmaten verhuisden naar een nieuw artikel met adres `...-dames`. Stock, logboek en oude bestellingen bleven bij dezelfde maten. Een pakket met gesplitste onderdelen werd "... heren" en kreeg een kopie "... dames" (adres `clubpakket-dames`) met de damesartikels. Het thermisch fietsshirt werd verwijderd (fout in de stocklijst; verborgen in plaats van verwijderd als er al bestellingen voor waren). Terugdraaien naar een oudere versie gaat niet zonder een back-up van vóór de update.
 
+Artikels zonder maten (migratie `shop/0009`): een variant mag een lege maat hebben. Een artikel zonder varianten krijgt automatisch één variant zonder maat (bij de migratie, en anders zodra het artikel in de webshop of de stock-app geopend wordt). Is die lege maat de enige, dan toont de webshop geen maatkeuze en komt er geen maat in de bestelling of bij Stripe. De stock-csv heeft daarvoor de kolom `zonder maat`.
+
 ## Cyql
 
 Cyql is de club-app waarin leden, ritten en klassementen beheerd worden. De website leest Cyql alleen; ze schrijft er nooit naar.

@@ -28,7 +28,7 @@
           {% csrf_token %}
           {{ form.non_field_errors }}
           {% for field in form.variant_fields %}
-            <p>{{ field.errors }}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</p>
+            {% if field.is_hidden %}{{ field }}{% else %}<p>{{ field.errors }}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</p>{% endif %}
           {% endfor %}
           {% include "formulieren/_questions.html" %}
           {% if form.qty.is_hidden %}{{ form.qty }}{% else %}

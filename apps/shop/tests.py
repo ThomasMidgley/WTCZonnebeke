@@ -276,12 +276,12 @@ class ShopTests(ShopBase):
         from . import stock_csv
 
         lines = stock_csv.export_csv().lstrip("\ufeff").splitlines()
-        self.assertEqual(lines[0], "artikel;artikelnummer;XS;S;M;L;XL;XXL;XXXL")
-        self.assertIn("Trui korte mouw (heren);41361;0;2;3;3;2;1;0", lines)
-        self.assertIn("Trui korte mouw (dames);41361 D;0;2;3;3;2;1;0", lines)
-        self.assertIn("Korte broek dames zonder bretellen;52158 D;0;2;3;3;2;1;0", lines)
-        self.assertLess(lines.index("Kousen;59107;0;2;3;3;2;1;0"), lines.index("Trui korte mouw (dames);41361 D;0;2;3;3;2;1;0"))
-        self.assertIn("Kousen;59107;0;2;3;3;2;1;0", lines)
+        self.assertEqual(lines[0], "artikel;artikelnummer;XS;S;M;L;XL;XXL;XXXL;zonder maat")
+        self.assertIn("Trui korte mouw (heren);41361;0;2;3;3;2;1;0;", lines)
+        self.assertIn("Trui korte mouw (dames);41361 D;0;2;3;3;2;1;0;", lines)
+        self.assertIn("Korte broek dames zonder bretellen;52158 D;0;2;3;3;2;1;0;", lines)
+        self.assertLess(lines.index("Kousen;59107;0;2;3;3;2;1;0;"), lines.index("Trui korte mouw (dames);41361 D;0;2;3;3;2;1;0;"))
+        self.assertIn("Kousen;59107;0;2;3;3;2;1;0;", lines)
 
         upload = "artikel;artikelnummer;XS;S;M;L;XL;XXL;XXXL\nTrui korte mouw (heren);41361;1;;7;3;2;1;0\n"
         user = self.stock_user()
@@ -294,6 +294,28 @@ class ShopTests(ShopBase):
         self.assertEqual(Product.objects.get(slug="trui-korte-mouw-dames").variants.get(size="M").stock, 3)
         movement = StockMovement.objects.get(variant=self.trui_m)
         self.assertEqual((movement.delta, movement.reason, movement.user), (4, "Import csv", user))
+
+    def test_article_without_sizes(self):
+        from . import stock_csv
+
+        bidon = Product.objects.create(title="Bidon", slug="bidon", kind=Product.KIND_ARTICLE, price=Decimal("5"))
+        response = self.client.get("/shop/bidon/")
+        self.assertNotContains(response, "Kies je maat")
+        self.assertNotContains(response, ">Maat<")
+        variant = bidon.variants.get()
+        self.assertEqual((variant.size, variant.label, variant.size_display), ("", "", "zonder maat"))
+        response = self.client.post("/shop/bidon/", {"qty": "2"})
+        self.assertRedirects(response, "/winkelmandje/")
+        self.checkout()
+        line = Order.objects.get().lines.get()
+        self.assertEqual((line.title, line.size, line.quantity), ("Bidon", "", 2))
+        self.assertIn("Bidon;;;;;;;;;0", stock_csv.export_csv())
+        user = self.stock_user()
+        stock_csv.import_csv("artikel;artikelnummer;zonder maat\nBidon;;12\n".encode(), user)
+        variant.refresh_from_db()
+        self.assertEqual(variant.stock, 12)
+        self.client.force_login(user)
+        self.assertContains(self.client.get(f"/stock/voorraad/artikel/{bidon.pk}/"), "zonder maat")
 
     def test_stock_csv_import_by_number_and_errors(self):
         from . import stock_csv

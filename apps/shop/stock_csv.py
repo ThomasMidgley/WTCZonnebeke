@@ -1,6 +1,7 @@
 """Stock exporteren naar en importeren uit een csv-bestand.
 
-Eén regel per artikel: artikel; artikelnummer; XS; S; M; L; XL; XXL; XXXL.
+Eén regel per artikel: artikel; artikelnummer; XS; S; M; L; XL; XXL; XXXL; zonder maat.
+De kolom "zonder maat" is voor artikels zonder maten (bv. een bidon).
 Een import overschrijft de stock van elke maat op de regel; een lege cel telt als 0.
 Artikels die niet in het bestand staan, blijven ongewijzigd.
 """
@@ -15,7 +16,9 @@ from django.db import transaction
 from . import services
 from .models import SIZES, Product, Variant
 
-HEADER = ["artikel", "artikelnummer", *SIZES]
+UNSIZED = "ZONDER MAAT"
+COLUMNS = [*SIZES, UNSIZED]
+HEADER = ["artikel", "artikelnummer", *SIZES, UNSIZED.lower()]
 CATEGORY_ORDER = [key for key, _ in Product.ARTICLE_CATEGORIES]
 
 
@@ -44,7 +47,7 @@ def groups():
         name = product.title
         if counts[name.casefold()] > 1 and product.category_label:
             name = f"{product.title} ({product.category_label.lower()})"
-        result.append(Group(product, name, {v.size.upper(): v for v in product.variants.all()}))
+        result.append(Group(product, name, {(v.size.upper() or UNSIZED): v for v in product.variants.all()}))
     return result
 
 
@@ -55,7 +58,7 @@ def export_csv():
     writer.writerow(HEADER)
     for group in groups():
         writer.writerow(
-            [group.name, group.number, *[group.variants[size].stock if size in group.variants else "" for size in SIZES]]
+            [group.name, group.number, *[group.variants[size].stock if size in group.variants else "" for size in COLUMNS]]
         )
     return buffer.getvalue()
 
@@ -83,7 +86,7 @@ def parse(text):
         raise StockImportError(["Het bestand is leeg."])
     header = [cell.strip().upper() for cell in rows[0]]
     size_columns = {index: size for index, size in enumerate(header) if index >= 2 and size}
-    unknown = [size for size in size_columns.values() if size not in SIZES]
+    unknown = [size for size in size_columns.values() if size not in COLUMNS]
     if len(header) < 3 or unknown:
         raise StockImportError(
             [f"De eerste regel moet zijn: {';'.join(HEADER)}" + (f" (onbekende maat: {', '.join(unknown)})" if unknown else "")]

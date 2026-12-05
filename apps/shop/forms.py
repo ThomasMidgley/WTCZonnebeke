@@ -36,9 +36,13 @@ class AddToCartForm(QuestionsMixin, forms.Form):
             self.parts = [("Maat", product)]
         self.add_questions(product.form.questions.all() if product.is_registration and product.form_id else [])
         for index, (label, part) in enumerate(self.parts):
-            self.fields[f"variant_{index}"] = forms.ChoiceField(
-                label=label, choices=[("", "Kies je maat")] + variant_choices(part)
-            )
+            field = forms.ChoiceField(label=label, choices=[("", "Kies je maat")] + variant_choices(part))
+            only = part.single_unsized_variant
+            if only is not None:
+                # Geen maten: geen keuzelijst tonen, de enige variant is gekozen.
+                field.initial = str(only.pk)
+                field.widget = forms.HiddenInput()
+            self.fields[f"variant_{index}"] = field
 
     def variant_fields(self):
         return [self[f"variant_{index}"] for index in range(len(self.parts))]
@@ -61,6 +65,10 @@ class AddToCartForm(QuestionsMixin, forms.Form):
         chosen = []
         for index, (_, part) in enumerate(self.parts):
             value = data.get(f"variant_{index}")
+            only = part.single_unsized_variant
+            if only is not None and not value:
+                value = str(only.pk)
+                self.errors.pop(f"variant_{index}", None)
             variant = next((v for v in part.visible_variants() if str(v.pk) == value), None)
             if value and variant is None:
                 self.add_error(f"variant_{index}", "Deze maat is niet meer te koop.")

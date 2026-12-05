@@ -12,8 +12,8 @@
   <tbody>
     {% for v in variants %}
       <tr>
-        <th scope="row"><a href="{% url 'stock:adjust' v.pk %}">{{ v.size }}</a></th>
-        <td><a href="{% url 'stock:adjust' v.pk %}" aria-label="{{ v.size }}: {{ v.stock }} in de kast, {{ v.available }} vrij"><span class="count">{{ v.stock }}</span></a></td>
+        <th scope="row"><a href="{% url 'stock:adjust' v.pk %}">{{ v.size_display }}</a></th>
+        <td><a href="{% url 'stock:adjust' v.pk %}" aria-label="{{ v.size_display }}: {{ v.stock }} in de kast, {{ v.available }} vrij"><span class="count">{{ v.stock }}</span></a></td>
         <td class="free{% if v.available < 0 %} neg{% endif %}">{{ v.available }}</td>
       </tr>
     {% endfor %}
