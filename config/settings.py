@@ -195,7 +195,7 @@ EMAIL_BACKEND = os.environ.get(
     "EMAIL_BACKEND",
     "apps.core.mail.GraphEmailBackend" if AZURE_CLIENT_SECRET else "django.core.mail.backends.console.EmailBackend",
 )
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "info@wtczonnebeke.be")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "info@wtc-zonnebeke.be")
 
 # Cyql: de sleutel bepaalt de club en komt enkel uit de omgeving.
 CYQL_API_KEY = os.environ.get("CYQL_API_KEY", "").strip()
