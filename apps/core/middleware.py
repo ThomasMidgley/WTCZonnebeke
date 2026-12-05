@@ -1,4 +1,6 @@
+from django.conf import settings
 from django.db import connection
+from django.http.request import split_domain_port, validate_host
 from django.http import HttpResponse, HttpResponsePermanentRedirect
 
 
@@ -17,6 +19,29 @@ class HealthCheckMiddleware:
             with connection.cursor() as cursor:
                 cursor.execute("SELECT 1")
             return HttpResponse("ok", content_type="text/plain")
+        return self.get_response(request)
+
+
+class CanonicalHostMiddleware:
+    """Stuurt elk ander domein (wtczonnebeke.be, wtc-zonnebeke.be zonder www) door naar CANONICAL_HOST.
+
+    Zo hoeft Cloudflare enkel alle domeinen naar de container te sturen; de website zelf
+    zorgt voor één adres (goed voor Google, Stripe-terugkeer en de aanmelding via Microsoft).
+    De Stripe-webhook en de healthcheck worden nooit doorgestuurd: een POST overleeft geen 301.
+    """
+
+    EXEMPT_PATHS = ("/stripe/webhook/", "/gezond/")
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        canonical = settings.CANONICAL_HOST
+        if canonical and not request.path.startswith(self.EXEMPT_PATHS):
+            domain, _port = split_domain_port(request.META.get("HTTP_HOST", ""))
+            # Enkel domeinen die we zelf aanvaarden; een vreemde Host krijgt gewoon de 400 van Django.
+            if domain and domain != canonical and validate_host(domain, settings.ALLOWED_HOSTS):
+                return HttpResponsePermanentRedirect(f"https://{canonical}{request.get_full_path()}")
         return self.get_response(request)
 
 

@@ -30,6 +30,8 @@ if not SECRET_KEY:
 
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
+# Hoofddomein, bv. www.wtc-zonnebeke.be. Andere domeinen uit ALLOWED_HOSTS krijgen een 301 hierheen.
+CANONICAL_HOST = os.environ.get("CANONICAL_HOST", "").strip().lower()
 
 # Testomgeving: niet laten indexeren door zoekmachines.
 SITE_NOINDEX = env_bool("SITE_NOINDEX", True)
@@ -67,6 +69,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "apps.core.middleware.HealthCheckMiddleware",
+    "apps.core.middleware.CanonicalHostMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "apps.core.middleware.LegacyPathMiddleware",
