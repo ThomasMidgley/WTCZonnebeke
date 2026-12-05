@@ -337,4 +337,28 @@ class ContactPage(AbstractEmailForm):
         except Exception as exc:
             log.ok, log.error = False, str(exc)[:1000]
         log.save()
+        if log.ok and reply_to:
+            self.send_confirmation(form, reply_to[0])
         return log.ok
+
+    def send_confirmation(self, form, address):
+        """Kopie van het bericht naar wie het formulier invulde (tekst aan te passen in het menu E-mails)."""
+        from types import SimpleNamespace
+
+        from django.conf import settings
+
+        from apps.core.models import Clubgegevens
+        from apps.mails import services as mails
+
+        answers = []
+        for name, field in form.fields.items():
+            value = form.cleaned_data.get(name)
+            if isinstance(value, (list, tuple)):
+                value = ", ".join(str(v) for v in value)
+            answers.append([field.label or name, "" if value is None else str(value)])
+        context = {
+            "club": Clubgegevens.load(), "base_url": settings.WAGTAILADMIN_BASE_URL,
+            "form": SimpleNamespace(title=self.title, thanks=self.thank_you_text),
+            "submission": SimpleNamespace(pk=None, order_number="", answers=answers),
+        }
+        return mails.send("contact_confirmation", [address], context)

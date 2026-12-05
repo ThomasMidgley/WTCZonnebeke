@@ -186,9 +186,26 @@ class SiteTests(TestCase):
             {"naam": "Jan", "e_mailadres": "jan@example.com", "gsm_nummer": "", "bericht": "Mag ik meerijden?"},
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len(mail.outbox), 2)
         self.assertEqual(mail.outbox[0].reply_to, ["jan@example.com"])
         self.assertIn("Mag ik meerijden?", mail.outbox[0].body)
+        # De invuller krijgt een kopie van het eigen bericht, zonder kopie naar de club.
+        copy = mail.outbox[1]
+        self.assertEqual(copy.to, ["jan@example.com"])
+        self.assertEqual(copy.cc, [])
+        self.assertIn("Mag ik meerijden?", copy.body)
+
+    def test_contact_confirmation_can_be_switched_off(self):
+        from apps.mails.models import MailTemplate
+
+        template = MailTemplate.get("contact_confirmation")
+        template.enabled = False
+        template.save()
+        self.client.post(
+            "/contact/",
+            {"naam": "Jan", "e_mailadres": "jan@example.com", "gsm_nummer": "", "bericht": "Hallo"},
+        )
+        self.assertEqual(len(mail.outbox), 1)
 
     def test_contact_messages_not_stored(self):
         from wagtail.contrib.forms.models import FormSubmission
@@ -197,7 +214,7 @@ class SiteTests(TestCase):
             "/contact/",
             {"naam": "Jan", "e_mailadres": "jan@example.com", "gsm_nummer": "", "bericht": "Mag ik meerijden?"},
         )
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len(mail.outbox), 2)
         self.assertFalse(FormSubmission.objects.exists())
 
     def test_contact_mail_failure_is_shown(self):

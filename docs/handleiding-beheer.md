@@ -293,6 +293,7 @@ De website stuurt zelf mails bij bestellingen, lidgeld en formulieren. Onder **E
 | Welkom nieuw lid | na betaling van lidgeld | elk nieuw lid |
 | Bevestiging formulier | na het invullen van een formulier (als dat aanstaat bij het formulier) | wie het formulier invulde |
 | Melding formulier | na het invullen van een formulier | de club |
+| Bevestiging contactformulier | na een bericht via de contactpagina, met een kopie van het bericht | wie het contactformulier invulde |
 
 ### Een mail aanpassen
 
@@ -355,7 +356,7 @@ Volledige namen op het klassement: open **Pagina's** > **Klassement** en vink *V
 
 **Iemand moet beheerder of stockbeheerder worden.** Instellingen > Toegang, zie hoger.
 
-**Waar vind ik de berichten van het contactformulier?** In de mailbox van de club. Ze worden niet op de website bewaard. Onder E-mails > Verstuurde mails zie je wel of ze vertrokken zijn.
+**Waar vind ik de berichten van het contactformulier?** In de mailbox van de club. Ze worden niet op de website bewaard. Onder E-mails > Verstuurde mails zie je wel of ze vertrokken zijn. Wie het formulier invult, krijgt een kopie van zijn bericht (mail *Bevestiging contactformulier*; uitzetten kan door *versturen* uit te vinken).
 
 **Ik heb iets fout gezet.** Bij een pagina vind je via **Geschiedenis** elke vorige versie terug. Voor al het andere: vraag de penningmeester; elke nacht wordt er een back-up gemaakt.
 

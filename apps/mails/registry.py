@@ -102,6 +102,13 @@ MAILS = {
             placeholders=FORM_FIELDS, resend="apps.formulieren.services.send_confirmation_mail",
         ),
         MailSpec(
+            key="contact_confirmation", label="Bevestiging contactformulier",
+            when="Iemand gebruikt de contactpagina en vult een e-mailadres in; enkel als het bericht naar het bestuur vertrokken is",
+            to="Invuller (een kopie van het eigen bericht)", body_template="mails/body/form_confirmation.txt",
+            kind="submission", subject="We hebben je bericht ontvangen",
+            intro="Hallo,", outro=SIGNATURE, placeholders=FORM_FIELDS,
+        ),
+        MailSpec(
             key="form_notify", label="Nieuw antwoord op een formulier",
             when="Elk antwoord op een formulier, ook inschrijvingen en lidgeld via de webshop",
             to="'Meldingen naar' van het formulier (het kopie-adres van de club wordt overgeslagen als het al een kopie kreeg)",
@@ -118,7 +125,8 @@ MAILS = {
 CONTACT_INFO = {
     "label": "Contactformulier",
     "when": "Iemand gebruikt de contactpagina",
-    "to": "'Naar-adres' van de contactpagina; antwoorden gaan rechtstreeks naar de afzender",
+    "to": "'Naar-adres' van de contactpagina; antwoorden gaan rechtstreeks naar de afzender. "
+    "De invuller krijgt een kopie via 'Bevestiging contactformulier'",
     "where": "Onderwerp en ontvanger pas je aan op de contactpagina zelf (Pagina's > Contact > Formulier).",
 }
 
