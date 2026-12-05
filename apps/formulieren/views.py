@@ -144,7 +144,8 @@ def membership_compare(request, pk):
     return render(
         request,
         "formulieren/admin_cyql.html",
-        {"form_obj": form_obj, "both": both, "only_list": only_list, "only_cyql": only_cyql, "last_sync": last_sync},
+        {"form_obj": form_obj, "both": both, "only_list": only_list, "only_cyql": only_cyql, "last_sync": last_sync,
+         "family": herinschrijving.people_from_form(form_obj, family=True)},
     )
 
 

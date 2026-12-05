@@ -7,6 +7,7 @@ Drie gevallen:
 
 De Cyql-API kan enkel lezen; leden toevoegen, uitschakelen of verwijderen gaat alleen in Cyql zelf.
 Een lid telt als gevonden bij dezelfde voor- en familienaam, of anders bij hetzelfde e-mailadres.
+Gratis gezinsleden horen niet in Cyql: ze tellen niet mee in de vergelijking en komen niet in de import.
 """
 
 import unicodedata
@@ -15,6 +16,7 @@ from dataclasses import dataclass
 FIRST_NAME_LABELS = ("Voornaam",)
 LAST_NAME_LABELS = ("Naam", "Familienaam", "Achternaam")
 EMAIL_LABELS = ("E-mailadres", "E-mail", "Email")
+MEMBERSHIP_LABEL = "Aansluiting"
 
 
 def normalize(text):
@@ -31,11 +33,25 @@ def first_answer(answers, labels):
     return ""
 
 
+def free_membership_titles():
+    """Titels van gratis aansluitingen in de webshop (bv. "Gratis gezinsaansluiting")."""
+    from apps.shop.models import Product
+
+    titles = Product.objects.filter(kind=Product.KIND_MEMBERSHIP, price=0).values_list("title", flat=True)
+    return {normalize(title) for title in titles}
+
+
+def is_free_family_member(membership, free_titles):
+    membership = normalize(membership)
+    return bool(membership) and (membership in free_titles or "gezin" in membership)
+
+
 @dataclass
 class Person:
     first_name: str
     last_name: str
     email: str
+    membership: str = ""
 
     @property
     def name_key(self):
@@ -46,8 +62,12 @@ class Person:
         return f"{self.first_name} {self.last_name}".strip()
 
 
-def people_from_form(form):
-    """Elke persoon uit de antwoorden, één keer (ook als iemand twee keer ingeschreven werd)."""
+def people_from_form(form, family=False):
+    """Elke persoon uit de antwoorden, één keer (ook als iemand twee keer ingeschreven werd).
+
+    Standaard zonder de gratis gezinsleden; met family=True enkel de gratis gezinsleden.
+    """
+    free_titles = free_membership_titles()
     people, seen = [], set()
     for submission in form.submissions.all().order_by("created_at"):
         answers = dict((label, str(value)) for label, value in submission.answers)
@@ -55,7 +75,10 @@ def people_from_form(form):
             first_name=first_answer(answers, FIRST_NAME_LABELS),
             last_name=first_answer(answers, LAST_NAME_LABELS),
             email=(first_answer(answers, EMAIL_LABELS) or submission.email or "").lower(),
+            membership=first_answer(answers, (MEMBERSHIP_LABEL,)),
         )
+        if is_free_family_member(person.membership, free_titles) != family:
+            continue
         key = person.name_key if any(person.name_key) else ("", person.email)
         if key in seen:
             continue

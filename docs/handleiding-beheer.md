@@ -175,6 +175,8 @@ Na de herinschrijving moeten de leden in Cyql overeenkomen met de lijst van het 
 
 Een lid telt als gevonden bij dezelfde voor- en familienaam, of anders bij hetzelfde e-mailadres. Staat iemand er onterecht als ontbrekend, kijk dan of de naam in Cyql anders gespeld is.
 
+Enkel 1e en 2e aansluitingen worden vergeleken. Gratis gezinsleden horen niet in Cyql: ze komen niet in **Import Cyql** en krijgen dus geen uitnodiging. Je ziet ze apart onder *Gratis gezinsleden in de lijst*. Staat een gratis gezinslid toch in Cyql, dan verschijnt het bij *In Cyql, niet in de lijst*.
+
 Het formulier opnieuw gebruiken voor een nieuw seizoen? Exporteer eerst de antwoorden naar Excel en klik dan op **Alle antwoorden wissen** (zie Formulieren).
 
 ## Bestellingen en de stock-app op de gsm

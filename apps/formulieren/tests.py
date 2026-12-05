@@ -193,6 +193,21 @@ class MembershipCompareTests(TestCase):
         sheet = load_workbook(BytesIO(xlsx.content)).active
         self.assertEqual([c.value for c in sheet[2]], ["Piet", "Desmet", "piet@example.com"])
 
+    def test_free_family_members_are_not_compared(self):
+        from apps.formulieren.herinschrijving import compare
+
+        Submission.objects.create(form=self.form, email="jef@example.com", answers=[
+            ["Aansluiting", "Gratis gezinsaansluiting"], ["Naam", "Vandamme"], ["Voornaam", "Mia"],
+            ["E-mailadres", "jef@example.com"]])
+        Submission.objects.create(form=self.form, email="lies@example.com", answers=[
+            ["Aansluiting", "2e aansluiting"], ["Naam", "Maes"], ["Voornaam", "Lies"], ["E-mailadres", "lies@example.com"]])
+        _, only_list, _ = compare(self.form)
+        self.assertEqual([p.full_name for p in only_list], ["Jef Vandamme", "Lies Maes"])
+        csv_text = self.client.get(f"/admin/formulieren/{self.form.pk}/cyql/import-cyql.csv").content.decode()
+        self.assertNotIn("Mia", csv_text)
+        page = self.client.get(f"/admin/formulieren/{self.form.pk}/cyql/")
+        self.assertContains(page, "Gratis gezinsleden in de lijst (1)")
+
     def test_other_forms_have_no_compare_button(self):
         other = make_form()
         self.assertNotContains(self.client.get(f"/admin/formulieren/{other.pk}/antwoorden/"), "Vergelijken met Cyql")

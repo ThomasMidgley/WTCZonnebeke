@@ -8,6 +8,14 @@
       Pas je net iets aan in Cyql, kies dan eerst <a href="{% url 'cyql_sync_now' %}">Cyql &gt; Nu synchroniseren</a>.
       Een lid telt als gevonden bij dezelfde voor- en familienaam, of anders bij hetzelfde e-mailadres.
     </p>
+    <p>
+      Gratis gezinsleden horen niet in Cyql: ze worden niet vergeleken en komen niet in "Import Cyql".
+    </p>
+    {% if family %}<details><summary>Gratis gezinsleden in de lijst ({{ family|length }})</summary>
+        <table class="listing"><thead><tr><th>Naam</th><th>Aansluiting</th></tr></thead><tbody>
+          {% for person in family %}<tr><td>{{ person.full_name }}</td><td>{{ person.membership }}</td></tr>{% endfor %}
+        </tbody></table>
+      </details>{% endif %}
 
     <h2>In de lijst, nog geen lid in Cyql ({{ only_list|length }})</h2>
     <p>Zij melden zich normaal zelf aan in Cyql. Gebeurt dat niet, importeer ze dan in Cyql met dit bestand.</p>
