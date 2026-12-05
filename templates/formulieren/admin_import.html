@@ -1,0 +1,25 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Antwoorden importeren: {{ form_obj.title }}{% endblock %}
+{% block content %}
+  {% include "wagtailadmin/shared/header.html" with title="Antwoorden importeren" subtitle=form_obj.title icon="form" %}
+  <div class="nice-padding">
+    <p>Lees antwoorden in uit een Excel-bestand, bv. inschrijvingen van vóór de website. Er gaan geen mails uit.</p>
+    <ul>
+      <li>De eerste rij bevat de kolomnamen. Gebruik letterlijk de vragen van dit formulier: {% for label in labels %}<code>{{ label }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}.</li>
+      {% if checks %}<li>Een kolom {% for label in checks %}<code>{{ label }}</code>{% if not forloop.last %} of {% endif %}{% endfor %} vinkt het vakje aan bij ja, x, ok of 1.</li>{% endif %}
+      <li>Optioneel: <code>Ingediend op</code> (datum) en <code>Bestelling</code>. Zonder bestelling staat er "import".</li>
+      <li>Andere kolommen worden bewaard als extra antwoord met die kolomnaam.</li>
+      <li>Wie er al staat (zelfde voor- en familienaam, of anders hetzelfde e-mailadres), wordt overgeslagen. Je kan hetzelfde bestand dus gerust opnieuw inlezen.</li>
+    </ul>
+    <p><a class="button button-secondary" href="{% url 'formulier_sjabloon' form_obj.pk %}">Download een leeg sjabloon</a></p>
+    {% if errors %}
+      <div class="help-block help-critical"><p><strong>Niets ingelezen:</strong></p><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <p><input type="file" name="file" accept=".xlsx" required></p>
+      <button class="button" type="submit">Inlezen</button>
+      <a class="button button-secondary" href="{% url 'formulier_antwoorden' form_obj.pk %}">Annuleren</a>
+    </form>
+  </div>
+{% endblock %}

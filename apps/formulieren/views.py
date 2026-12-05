@@ -91,6 +91,49 @@ def answers_clear(request, pk):
     return render(request, "formulieren/admin_clear.html", {"form_obj": form_obj, "count": count})
 
 
+def answers_import(request, pk):
+    """Antwoorden eenmalig inlezen uit Excel, bv. inschrijvingen van voor de website."""
+    from . import importeren
+
+    form_obj = get_object_or_404(Form, pk=pk)
+    errors = []
+    if request.method == "POST":
+        upload = request.FILES.get("file")
+        if not upload:
+            errors = ["Kies eerst een Excel-bestand."]
+        elif upload.size > importeren.MAX_BYTES:
+            errors = ["Dit bestand is te groot."]
+        else:
+            try:
+                result = importeren.import_submissions(form_obj, upload.read())
+            except importeren.AnswersImportError as exc:
+                errors = [str(exc)]
+            else:
+                text = f"{result.imported} antwoord{'' if result.imported == 1 else 'en'} ingelezen."
+                if result.skipped:
+                    text += f" {len(result.skipped)} overgeslagen omdat ze er al stonden."
+                if result.extra_columns:
+                    text += f" Kolommen die geen vraag zijn, bewaard als extra antwoord: {', '.join(result.extra_columns)}."
+                messages.success(request, text)
+                for warning in result.warnings[:20]:
+                    messages.warning(request, warning)
+                return redirect("formulier_antwoorden", pk=form_obj.pk)
+    return render(
+        request,
+        "formulieren/admin_import.html",
+        {"form_obj": form_obj, "errors": errors, "labels": [q.label for q in form_obj.questions.all()],
+         "checks": form_obj.check_labels()},
+    )
+
+
+def answers_template(request, pk):
+    """Leeg Excel-bestand met de juiste kolomnamen om in te vullen."""
+    form_obj = get_object_or_404(Form, pk=pk)
+    header = [q.label for q in form_obj.questions.all()] + form_obj.check_labels()
+    content = services.xlsx_response_bytes(form_obj.title, header, [])
+    return xlsx_response(content, f"{form_obj.title} sjabloon")
+
+
 def membership_compare(request, pk):
     """Herinschrijving: de lijst vergelijken met de leden in Cyql."""
     from apps.cyql.models import SyncRun
