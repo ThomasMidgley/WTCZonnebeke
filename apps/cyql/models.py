@@ -1,4 +1,6 @@
 from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 
 
 class SyncRun(models.Model):
@@ -91,7 +93,9 @@ class Challenge(models.Model):
     participant_count = models.PositiveIntegerField("deelnemers", null=True, blank=True)
     is_active = models.BooleanField("actief in Cyql", default=True)
     show_on_site = models.BooleanField(
-        "tonen op de website", default=True, help_text="Enkel getoonde klassementen kosten API-budget bij de sync."
+        "tonen op de website", default=True, help_text="Uitvinken om dit klassement niet (meer) op de website te tonen; dat blijft zo na elke sync. "
+        "Een gearchiveerd klassement kun je ook verwijderen: de sync haalt het dan niet meer op. "
+        "Enkel getoonde klassementen kosten API-budget bij de sync."
     )
     sort_order = models.PositiveIntegerField("volgorde", default=0)
     scores_updated_at = models.DateTimeField("scores bijgewerkt", null=True, blank=True)
@@ -112,6 +116,29 @@ class Challenge(models.Model):
     def show_ride_count(self):
         """Telt het klassement zelf ritten, dan is de score al het aantal ritten: geen dubbele kolom."""
         return self.score_type != "NUMBER_OF_RIDES"
+
+
+class DeletedChallenge(models.Model):
+    """Klassement dat een beheerder verwijderde. De sync haalt het niet opnieuw op.
+
+    De Cyql-API zegt niet of een challenge gearchiveerd is; dit onthoudt de keuze van de beheerder.
+    """
+
+    cyql_id = models.UUIDField(unique=True)
+    title = models.CharField("titel", max_length=255, blank=True)
+    deleted_at = models.DateTimeField("verwijderd op", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "verwijderd klassement"
+        verbose_name_plural = "verwijderde klassementen"
+
+    def __str__(self):
+        return self.title or str(self.cyql_id)
+
+
+@receiver(post_delete, sender=Challenge)
+def remember_deleted_challenge(sender, instance, **kwargs):
+    DeletedChallenge.objects.get_or_create(cyql_id=instance.cyql_id, defaults={"title": instance.title[:255]})
 
 
 class ChallengeScore(models.Model):

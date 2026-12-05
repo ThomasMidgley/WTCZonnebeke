@@ -21,7 +21,10 @@ class ReadOnlyPolicy(ModelPermissionPolicy):
 
 
 class NoAddPolicy(ModelPermissionPolicy):
-    """Klassementen ontstaan in Cyql; hier kies je enkel of en in welke volgorde ze getoond worden."""
+    """Klassementen ontstaan in Cyql; hier kies je of en in welke volgorde ze getoond worden.
+
+    Verwijderen mag: de sync onthoudt een verwijderd klassement en haalt het niet opnieuw op.
+    """
 
     def user_has_permission(self, user, action):
         if action == "add":

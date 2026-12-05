@@ -52,6 +52,7 @@ RIDE_ID = "11111111-1111-1111-1111-111111111111"
 EVENT_ID = "22222222-2222-2222-2222-222222222222"
 CHALLENGE_ID = "33333333-3333-3333-3333-333333333333"
 HIDDEN_ID = "44444444-4444-4444-4444-444444444444"
+ENDED_ID = "77777777-7777-7777-7777-777777777777"
 
 
 def fake_cyql(query, variables=None):
@@ -76,6 +77,8 @@ def fake_cyql(query, variables=None):
              "endDate": None, "participantCount": 2},
             {"id": HIDDEN_ID, "title": "Kilometers", "scoreType": "DISTANCE", "startDate": None,
              "endDate": None, "participantCount": 2},
+            {"id": ENDED_ID, "title": "Challenge 2020", "scoreType": "SCORE", "startDate": "2020-01-01T00:00:00Z",
+             "endDate": "2020-12-31T23:00:00Z", "participantCount": 5},
         ], "hasNextPage": False}}
     if "challengeScores(" in query:
         return {"challengeScores": {"items": [
@@ -123,6 +126,29 @@ class SyncTests(TestCase):
         run_sync(client)
         asked = [c.args[1]["id"] for c in client.query.call_args_list if "challengeScores" in c.args[0]]
         self.assertEqual(asked, [CHALLENGE_ID])
+
+    def test_new_ended_challenge_is_skipped(self):
+        # Cyql geeft gearchiveerde challenges mee; een nieuw maar al afgelopen klassement komt er niet bij.
+        run = run_sync(self.client_mock())
+        self.assertFalse(Challenge.objects.filter(cyql_id=ENDED_ID).exists())
+        self.assertIn("overgeslagen", run.message)
+
+    def test_known_ended_challenge_keeps_syncing(self):
+        Challenge.objects.create(cyql_id=ENDED_ID, title="Challenge 2020")
+        run_sync(self.client_mock())
+        self.assertTrue(Challenge.objects.get(cyql_id=ENDED_ID).is_active)
+
+    def test_deleted_challenge_does_not_come_back(self):
+        from .models import DeletedChallenge
+
+        run_sync(self.client_mock())
+        Challenge.objects.get(cyql_id=CHALLENGE_ID).delete()
+        self.assertTrue(DeletedChallenge.objects.filter(cyql_id=CHALLENGE_ID).exists())
+        client = self.client_mock()
+        run_sync(client)
+        self.assertFalse(Challenge.objects.filter(cyql_id=CHALLENGE_ID).exists())
+        asked = [c.args[1]["id"] for c in client.query.call_args_list if "challengeScores" in c.args[0]]
+        self.assertNotIn(CHALLENGE_ID, asked)
 
     def test_resync_replaces_rides(self):
         run_sync(self.client_mock())
@@ -319,6 +345,18 @@ class AdminTests(TestCase):
         self.client.force_login(admin)
         self.assertContains(self.client.get("/admin/cyql_members/"), "jan@example.be")
         self.assertEqual(self.client.get("/admin/cyql_members/new/").status_code, 302)
+
+    def test_challenge_can_be_deleted(self):
+        import uuid
+
+        from .models import Challenge
+
+        challenge = Challenge.objects.create(cyql_id=uuid.uuid4(), title="WTC Zonnebeke Challenge")
+        admin = get_user_model().objects.create_superuser("beheer", "beheer@example.be", "x" * 12)
+        self.client.force_login(admin)
+        self.assertContains(self.client.get(f"/admin/cyql_challenges/edit/{challenge.pk}/"), "verwijderen")
+        self.assertEqual(self.client.post(f"/admin/cyql_challenges/delete/{challenge.pk}/").status_code, 302)
+        self.assertFalse(Challenge.objects.filter(pk=challenge.pk).exists())
 
     def test_cyql_menu_sits_between_reports_and_settings(self):
         admin = get_user_model().objects.create_superuser("beheer", "beheer@example.be", "x" * 12)

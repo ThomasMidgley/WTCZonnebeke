@@ -353,6 +353,8 @@ Cyql is de club-app waarin leden, ritten en klassementen beheerd worden. De webs
 
 Bezoekers zien enkel wat in de eigen database staat; een paginabezoek vraagt nooit iets aan Cyql.
 
+De API zegt niet of een challenge gearchiveerd is en geeft ook gearchiveerde mee. Daarom slaat de sync over: klassementen die een beheerder verwijderde (bewaard in de tabel *verwijderde klassementen*, `DeletedChallenge`) en nieuwe klassementen waarvan de einddatum al voorbij is. Een verwijderd klassement terughalen: die rij wissen in de shell (`DeletedChallenge.objects.filter(title=...).delete()`) en opnieuw synchroniseren.
+
 ### Budget
 
 Cyql rekent per vraag een "complexiteit". Het plan van de club laat toe:
