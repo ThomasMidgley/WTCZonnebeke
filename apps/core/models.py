@@ -242,7 +242,7 @@ class CyqlApp(BaseGenericSetting):
     member_group = models.EmailField(
         "adres ledengroep",
         blank=True,
-        help_text="E-mailadres van de Microsoft 365-groep (bv. leden@wtczonnebeke.be). Na elke nachtelijke sync "
+        help_text="E-mailadres van de Microsoft 365-groep (bv. leden@wtc-zonnebeke.be). Na elke nachtelijke sync "
         "zet de website alle goedgekeurde Cyql-leden als gast in die groep en haalt ze wie niet meer actief is "
         "eruit. Gebruikers van de tenant in de groep blijven altijd staan. Leeg: de groep wordt niet bijgehouden.",
     )
@@ -309,7 +309,7 @@ class Integraties(BaseGenericSetting):
     azure_tenant_id = models.CharField("tenant-ID", max_length=64, blank=True)
     azure_client_id = models.CharField("application (client) ID", max_length=64, blank=True)
     mail_sender = models.EmailField(
-        "afzender bevestigingsmails", default="info@wtczonnebeke.be", help_text="Mailbox in dezelfde tenant."
+        "afzender bevestigingsmails", default="info@wtc-zonnebeke.be", help_text="Mailbox in dezelfde tenant."
     )
     stripe_publishable_key = models.CharField("Stripe publishable key", max_length=255, blank=True)
 

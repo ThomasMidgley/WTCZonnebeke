@@ -378,8 +378,8 @@ class Command(BaseCommand):
         page = ContactPage(
             title="Contact", slug="contact", show_in_menus=True,
             intro="Vragen over de club, een testrit of onze evenementen? Laat een bericht achter, we antwoorden zo snel mogelijk.",
-            to_address="info@wtczonnebeke.be",
-            from_address="info@wtczonnebeke.be",
+            to_address="info@wtc-zonnebeke.be",
+            from_address="info@wtc-zonnebeke.be",
             subject="Bericht via het contactformulier",
         )
         fields = [
