@@ -52,6 +52,8 @@ def superuser_only(view):
 def register_answer_urls():
     return [
         path("formulieren/<int:pk>/antwoorden/", superuser_only(views.answers_view), name="formulier_antwoorden"),
+        path("formulieren/<int:pk>/importeren/", superuser_only(views.answers_import), name="formulier_importeren"),
+        path("formulieren/<int:pk>/sjabloon.xlsx", superuser_only(views.answers_template), name="formulier_sjabloon"),
         path("formulieren/<int:pk>/wissen/", superuser_only(views.answers_clear), name="formulier_wissen"),
         path("formulieren/<int:pk>/cyql/", superuser_only(views.membership_compare), name="formulier_cyql"),
         path("formulieren/<int:pk>/cyql/import-cyql.csv", superuser_only(views.membership_import_csv),

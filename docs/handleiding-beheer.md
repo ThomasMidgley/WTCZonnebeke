@@ -279,6 +279,8 @@ Klik in de lijst op **antwoorden** voor een tabel met alle antwoorden, of op **E
 
 Een formulier kan ook de extra vragen leveren bij een inschrijving in de webshop. Kies het dan bij het event onder **Extra vragen**; de antwoorden komen in het formulier en in de deelnemerslijst van het event.
 
+Antwoorden van buiten de website (bv. leden die zich op papier of via een oude lijst inschreven) lees je in met **Importeren uit Excel** bij de antwoorden. Download eerst het **lege sjabloon**: de eerste rij bevat de vragen van het formulier. Een kolom met de naam van een afvinkvakje (bv. *Betaald aan VWB*) vinkt het vakje aan bij *ja*, *x*, *ok* of *1*. Andere kolommen worden bewaard als extra antwoord. Er gaan geen mails uit, en wie er al staat (zelfde voor- en familienaam, of anders hetzelfde e-mailadres) wordt overgeslagen, dus je kan een bestand gerust opnieuw inlezen.
+
 Wil je een formulier opnieuw gebruiken, bijvoorbeeld het lidgeld voor een nieuw seizoen? Klik bij de antwoorden op **Alle antwoorden wissen**. Je krijgt eerst een bevestiging met een link naar de Excel-export: bewaar de antwoorden daar als je ze nog nodig hebt, want wissen kan niet ongedaan gemaakt worden. Het formulier, de vragen en de link blijven bestaan.
 
 ## E-mails

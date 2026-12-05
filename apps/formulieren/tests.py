@@ -196,3 +196,69 @@ class MembershipCompareTests(TestCase):
     def test_other_forms_have_no_compare_button(self):
         other = make_form()
         self.assertNotContains(self.client.get(f"/admin/formulieren/{other.pk}/antwoorden/"), "Vergelijken met Cyql")
+
+
+class ImportAnswersTests(TestCase):
+    def setUp(self):
+        self.form = Form.objects.create(title="Lidgeld", admin_checks="Betaald aan VWB")
+        for position, (label, kind) in enumerate([
+            ("Rijksregisternummer", Question.NATIONAL_NUMBER), ("Naam", Question.TEXT), ("Voornaam", Question.TEXT),
+            ("Geboortedatum", Question.DATE), ("Telefoon", Question.PHONE), ("E-mailadres", Question.EMAIL),
+        ]):
+            Question.objects.create(form=self.form, sort_order=position, label=label, kind=kind)
+        Submission.objects.create(form=self.form, email="an@example.com",
+                                  answers=[["Naam", "Peeters"], ["Voornaam", "An"], ["E-mailadres", "an@example.com"]])
+        admin = get_user_model().objects.create_superuser("beheer", "beheer@example.com", "x" * 14)
+        self.client.force_login(admin)
+
+    def xlsx(self, rows):
+        from openpyxl import Workbook
+
+        workbook = Workbook()
+        for row in rows:
+            workbook.active.append(row)
+        workbook.active.append([None] * len(rows[0]))  # lege rij telt niet
+        buffer = BytesIO()
+        workbook.save(buffer)
+        buffer.seek(0)
+        buffer.name = "leden.xlsx"
+        return buffer
+
+    def test_import(self):
+        from datetime import datetime
+
+        upload = self.xlsx([
+            ["Aansluiting", "Naam", "Voornaam", "Rijksregisternummer", "Geboortedatum", "Telefoon", "E-mailadres",
+             "Betaald aan VWB", "Ingediend op"],
+            ["1e aansluiting", "Vandamme", "Jef", "85073003328", datetime(1985, 7, 30), "0470 12 34 56",
+             "Jef@Example.com", "ja", "15/10/2026"],
+            ["1e aansluiting", "Peeters", "An", "", None, "", "an@example.com", "", None],  # staat er al
+            ["Gratis gezinsaansluiting", "Vandamme", "Lien", "123", None, "", "", "", None],
+        ])
+        page = self.client.get(f"/admin/formulieren/{self.form.pk}/importeren/")
+        self.assertContains(page, "Rijksregisternummer")
+        response = self.client.post(f"/admin/formulieren/{self.form.pk}/importeren/", {"file": upload}, follow=True)
+        self.assertContains(response, "2 antwoorden ingelezen. 1 overgeslagen")
+        self.assertContains(response, "rijksregisternummer")
+        self.assertEqual(len(mail.outbox), 0)
+        jef = Submission.objects.get(email="jef@example.com")
+        answers = dict(jef.answers)
+        self.assertEqual(answers["Rijksregisternummer"], "85.07.30-033.28")
+        self.assertEqual(answers["Geboortedatum"], "30/07/1985")
+        self.assertEqual(answers["Telefoon"], "+32470123456")
+        self.assertEqual(answers["Aansluiting"], "1e aansluiting")
+        self.assertEqual(jef.checks, {"Betaald aan VWB": True})
+        self.assertEqual((jef.order_number, timezone.localtime(jef.created_at).date().isoformat()), ("import", "2026-10-15"))
+        self.assertEqual(Submission.objects.filter(form=self.form).count(), 3)
+        # Hetzelfde bestand nog eens: niets nieuws.
+        upload.seek(0)
+        self.client.post(f"/admin/formulieren/{self.form.pk}/importeren/", {"file": upload})
+        self.assertEqual(Submission.objects.filter(form=self.form).count(), 3)
+
+    def test_wrong_columns_and_template(self):
+        upload = self.xlsx([["Lid", "Adres"], ["Jef Vandamme", "Straat 1"]])
+        response = self.client.post(f"/admin/formulieren/{self.form.pk}/importeren/", {"file": upload})
+        self.assertContains(response, "Niets ingelezen")
+        template = self.client.get(f"/admin/formulieren/{self.form.pk}/sjabloon.xlsx")
+        sheet = load_workbook(BytesIO(template.content)).active
+        self.assertEqual([c.value for c in sheet[1]][-2:], ["E-mailadres", "Betaald aan VWB"])
