@@ -267,6 +267,22 @@ class SiteTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.client.get("/", HTTP_HOST="127.0.0.1:8000").status_code, 400)
 
+    @override_settings(
+        ALLOWED_HOSTS=["www.wtc-zonnebeke.be", "wtc-zonnebeke.be", "www.wtczonnebeke.be"],
+        CANONICAL_HOST="www.wtc-zonnebeke.be",
+    )
+    def test_other_domains_redirect_to_canonical_host(self):
+        response = self.client.get("/index.php?id=900", HTTP_HOST="www.wtczonnebeke.be")
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(response["Location"], "https://www.wtc-zonnebeke.be/index.php?id=900")
+        response = self.client.get("/webshop/", HTTP_HOST="wtc-zonnebeke.be")
+        self.assertEqual(response["Location"], "https://www.wtc-zonnebeke.be/webshop/")
+        self.assertEqual(self.client.get("/", HTTP_HOST="www.wtc-zonnebeke.be").status_code, 200)
+        # Stripe post naar de webhook: nooit doorsturen. Een onbekend domein blijft geweigerd.
+        response = self.client.post("/stripe/webhook/", b"{}", content_type="application/json", HTTP_HOST="www.wtczonnebeke.be")
+        self.assertNotEqual(response.status_code, 301)
+        self.assertEqual(self.client.get("/", HTTP_HOST="evil.example").status_code, 400)
+
     def test_admin_requires_login(self):
         response = self.client.get("/admin/")
         self.assertEqual(response.status_code, 302)

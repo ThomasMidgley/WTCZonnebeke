@@ -118,6 +118,7 @@ Geen enkele waarde hieronder hoort in Git, in de chat of in een document. Bewaar
 | CSRF\_TRUSTED\_ORIGINS | Idem, met https:// ervoor | Zelfde domeinen, bv. https://www.wtczonnebeke.be |
 | BASE\_URL | Adres in mails, links en Stripe-terugkeer | https://www.wtczonnebeke.be (na livegang het nieuwe domein) |
 | SITE\_NOINDEX | 1 = zoekmachines weren | 1 tijdens de test, 0 bij livegang |
+| CANONICAL\_HOST | Hoofddomein. Elk ander domein uit ALLOWED\_HOSTS krijgt een 301 naar dit domein, met hetzelfde pad (dus ook /index.php?id=900). De Stripe-webhook wordt nooit doorgestuurd. | Leeg tijdens de test, `www.wtc-zonnebeke.be` bij livegang |
 | AZURE\_TENANT\_ID | Microsoft 365-tenant | Entra admin center > Overview > Tenant ID |
 | AZURE\_CLIENT\_ID | App-registratie WTC Website | Entra > App registrations > WTC Website > Application (client) ID |
 | AZURE\_CLIENT\_SECRET | Geheim van die app | Entra > WTC Website > Certificates & secrets (de *Value*, maar één keer zichtbaar) |
@@ -187,6 +188,8 @@ De website mailt via Microsoft 365 (Graph) vanaf het info@-adres, dus SPF, DKIM 
 | CNAME selector1.\_domainkey en selector2.\_domainkey (DKIM) | De twee waarden uit Microsoft Defender > *Email authentication settings* > DKIM; daarna DKIM inschakelen |
 | TXT \_dmarc (DMARC) | Begin met `v=DMARC1; p=none; rua=mailto:<adres>`, na een paar weken zonder problemen `p=quarantine` |
 | MX @ | Zoals Microsoft 365 aangeeft (\*.mail.protection.outlook.com) |
+
+Dit geldt voor **beide** domeinen zodra wtc-zonnebeke.be ook in Microsoft 365 staat (zie *Overzet van wtc-zonnebeke.be weg van webdata*). Voor wtczonnebeke.be ontbreken DKIM en DMARC nog (december 2026).
 
 ## Microsoft 365-tenant
 
@@ -496,13 +499,69 @@ Portainer > *Containers* > wtc-website > *Logs*. Elke foutmelding van Python sta
 
 Vraag de wijziging aan Claude in het project, met de afspraken uit CLAUDE.md in de repository. Elke wijziging wordt getest (`DEBUG=1 python manage.py test apps` en `makemigrations --check`) en komt als pull request; jij merget en redeployt.
 
+## Overzet van wtc-zonnebeke.be weg van webdata
+
+De oude website draait bij webdata (DirectAdmin, server 85.10.131.195). De nieuwe website blijft op de Pi. Stand op 5 december 2026 (publieke DNS):
+
+| Naam | Nu | Wat ermee gebeurt |
+| --- | --- | --- |
+| Nameservers | ns1/ns2.sitestudio.be (webdata) | Naar Cloudflare |
+| @, www, test, ftp | A 85.10.131.195 (oude site) | @ en www via de tunnel naar de Pi; test en ftp weg |
+| MX @ | mail.wtc-zonnebeke.be (mailserver van webdata) | Naar Microsoft 365, pas als de mailboxen verhuisd zijn |
+| mail, smtp, pop | A 85.10.131.195 | Weg na de mailoverzet |
+| TXT @ SPF | `v=spf1 a mx ip4:85.10.131.195 -all` | `v=spf1 include:spf.protection.outlook.com -all` |
+| x.\_domainkey | DKIM van webdata | Weg; DKIM van Microsoft 365 (selector1/selector2) |
+| \_dmarc | `p=none`, rapportadres zonder punt (fout) | `v=DMARC1; p=none; rua=mailto:<adres>` |
+| autodiscover | CNAME autodiscover.outlook.com | Blijft |
+| TXT google-site-verification | Search Console | Blijft |
+
+Belangrijk: zolang de MX naar webdata wijst, komt alle mail aan **@wtc-zonnebeke.be** (ook info@wtc-zonnebeke.be, dat op de website staat) toe in DirectAdmin. Wie de hosting opzegt voor de mail verhuisd is, verliest die mail.
+
+### Stap 1. Inventaris in DirectAdmin (niets wijzigen)
+
+Noteer of maak een schermafbeelding van:
+
+1. *E-mail Manager* > *E-mail Accounts*: elk adres, grootte en of het nog gebruikt wordt.
+2. *Forwarders*, *Autoresponders*, *Mailing Lists* en de *Catch-All*-instelling.
+3. *DNS Management*: alle records (de tabel hierboven is enkel wat van buitenaf zichtbaar is).
+4. *Subdomain Management* (o.a. test.wtc-zonnebeke.be), *Domain Pointers*, *FTP*, *MySQL*, *Cron Jobs*.
+5. In de klantenzone van webdata: zit de **registratie van het domein** in hetzelfde pakket als de hosting, wanneer is de verlenging en wat is de opzegtermijn?
+
+### Stap 2. Back-up van de oude site
+
+*DirectAdmin* > *Create/Restore Backups* > alles aanvinken (domein, mail, databases) > *Create Backup*. Download het bestand (map *backups* in *File Manager*) en bewaar het op de OneDrive van de club. Mailboxen die bewaard moeten blijven: ook via IMAP in Outlook openen en exporteren, of later naar Microsoft 365 kopiëren.
+
+### Stap 3. Domein toevoegen in Microsoft 365 (mail blijft nog bij webdata)
+
+Microsoft 365 admin center > *Settings* > *Domains* > *Add domain* > wtc-zonnebeke.be. Kies verificatie via een TXT-record en voeg dat toe in DirectAdmin (of in Cloudflare als stap 4 al klaar is). Stel MX nog **niet** in: kies *Ik voeg de records zelf toe* en sla de mailrecords voorlopig over. Maak daarna per gebruikt webdata-adres een alias op de juiste mailbox (bv. info@wtc-zonnebeke.be als extra adres van info@wtczonnebeke.be: *Users* > gebruiker > *Manage username and email*), of een gedeelde mailbox.
+
+### Stap 4. DNS naar Cloudflare (bezoekers merken niets)
+
+1. Cloudflare-dashboard > *Add a domain* > wtc-zonnebeke.be > plan *Free*.
+2. Vergelijk de records die Cloudflare vond met de inventaris van stap 1 en vul aan wat ontbreekt. Zet alle records voorlopig op **DNS only** (grijze wolk), zodat oude site en mail precies blijven werken.
+3. Bij de registrar (webdata, klantenzone, *Nameservers wijzigen*) de twee nameservers van Cloudflare invullen. Lukt dat daar niet, vraag het aan de support van webdata.
+4. Wachten tot Cloudflare het domein *Active* meldt (enkele uren tot een dag). Controle: `nslookup -type=ns wtc-zonnebeke.be` toont Cloudflare.
+
+### Stap 5. Website op het nieuwe domein (livegang)
+
+Zie *Livegang-checklist* hieronder: de A-records @ en www weg, public hostnames in de tunnel, stackwaarden (met CANONICAL\_HOST), Entra en Stripe. test en ftp mogen dan ook weg.
+
+### Stap 6. Mail naar Microsoft 365
+
+In Cloudflare, voor wtc-zonnebeke.be: MX naar de waarde uit Microsoft 365 (`wtc-zonnebeke-be.mail.protection.outlook.com`, prioriteit 0), SPF vervangen, DKIM-CNAME's toevoegen en DKIM aanzetten in Microsoft Defender, DMARC verbeteren. Daarna mail, smtp, pop en x.\_domainkey verwijderen. Test: mail vanuit Gmail naar elk alias komt toe in Outlook.
+
+### Stap 7. webdata opzeggen
+
+Pas als stap 4 tot 6 minstens twee weken zonder problemen draaien en er geen mail meer binnenkomt in DirectAdmin. Zeg **enkel de hosting** op. Zit de domeinregistratie in hetzelfde pakket, laat het domein dan eerst bij webdata als los domein staan of verhuis het naar een andere registrar (voor .be vraag je een overdrachtscode aan; Cloudflare Registrar ondersteunt .be niet). Anders verlies je het domein.
+
 ## Livegang-checklist (wtc-zonnebeke.be)
 
 Voorbereiding vanaf 1 december 2026, live op 1 januari 2027.
 
 ### Voorbereiding (december)
 
-- [ ] Cloudflare: public hostnames voor wtc-zonnebeke.be en www.wtc-zonnebeke.be toevoegen (oude DNS-records eerst weg)
+- [ ] wtc-zonnebeke.be weg van webdata: stap 1 tot 4 van *Overzet van wtc-zonnebeke.be weg van webdata*
+- [ ] Cloudflare: public hostnames voor wtc-zonnebeke.be en www.wtc-zonnebeke.be toevoegen (oude A-records naar 85.10.131.195 eerst weg; kan pas op de dag zelf, anders verdwijnt de oude site te vroeg)
 - [ ] Entra: redirect URI `https://www.wtc-zonnebeke.be/admin/login/callback/` toevoegen
 - [ ] Stack: ALLOWED\_HOSTS en CSRF\_TRUSTED\_ORIGINS uitbreiden met de nieuwe domeinen
 - [ ] Turnstile (als gebruikt): nieuwe hostnames toevoegen
@@ -516,16 +575,17 @@ Voorbereiding vanaf 1 december 2026, live op 1 januari 2027.
 ### Op de dag zelf
 
 - [ ] Back-up maken (`backup_db`)
-- [ ] Stack: deze vier waarden (staan ook in `.env.example`):
+- [ ] Stack: deze vijf waarden (staan ook in `.env.example`):
   - ALLOWED\_HOSTS = `wtc-zonnebeke.be,www.wtc-zonnebeke.be,wtczonnebeke.be,www.wtczonnebeke.be`
   - CSRF\_TRUSTED\_ORIGINS = `https://wtc-zonnebeke.be,https://www.wtc-zonnebeke.be,https://wtczonnebeke.be,https://www.wtczonnebeke.be`
   - BASE\_URL = `https://www.wtc-zonnebeke.be`
   - SITE\_NOINDEX = `0`
+  - CANONICAL\_HOST = `www.wtc-zonnebeke.be`
 - [ ] Stripe: live sleutel in STRIPE\_SECRET\_KEY
 - [ ] Stripe: **nieuwe live webhook** op `https://www.wtc-zonnebeke.be/stripe/webhook/` (slash op het einde, snapshot, vier events) en het nieuwe whsec in STRIPE\_WEBHOOK\_SECRET
 - [ ] Stack updaten
 - [ ] Microsoft 365: MFA terug aanzetten voor het info@-account
-- [ ] Oud domein wtczonnebeke.be laten doorverwijzen naar het nieuwe (Cloudflare *Redirect Rules*, 301), maar /index.php?id=900 moet op beide werken
+- [ ] Doorverwijzing testen: www.wtczonnebeke.be/index.php?id=900 en wtc-zonnebeke.be/ komen uit op www.wtc-zonnebeke.be (de website doet dat zelf via CANONICAL\_HOST; geen Redirect Rules in Cloudflare nodig)
 - [ ] QR-codes op de pijltjes testen met een gsm (adres /index.php?id=900 blijft ongewijzigd)
 - [ ] Echte bestelling van een klein bedrag, daarna terugbetalen in Stripe
 - [ ] Formulier invullen en de melding controleren
@@ -539,3 +599,4 @@ Voorbereiding vanaf 1 december 2026, live op 1 januari 2027.
 - [ ] Back-ups aanwezig in /data/backups en gekopieerd buiten de Pi
 - [ ] DMARC van p=none naar p=quarantine als de rapporten in orde zijn
 - [ ] Testsleutels van Stripe en de test-webhook verwijderen
+- [ ] Mail van wtc-zonnebeke.be naar Microsoft 365 (stap 6), daarna webdata opzeggen (stap 7)
