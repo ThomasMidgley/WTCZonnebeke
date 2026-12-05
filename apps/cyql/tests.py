@@ -320,6 +320,18 @@ class AdminTests(TestCase):
         self.assertContains(self.client.get("/admin/cyql_members/"), "jan@example.be")
         self.assertEqual(self.client.get("/admin/cyql_members/new/").status_code, 302)
 
+    def test_challenge_can_be_hidden_not_deleted(self):
+        import uuid
+
+        from .models import Challenge
+
+        challenge = Challenge.objects.create(cyql_id=uuid.uuid4(), title="WTC Zonnebeke Challenge")
+        admin = get_user_model().objects.create_superuser("beheer", "beheer@example.be", "x" * 12)
+        self.client.force_login(admin)
+        self.assertEqual(self.client.post(f"/admin/cyql_challenges/delete/{challenge.pk}/").status_code, 302)
+        self.assertTrue(Challenge.objects.filter(pk=challenge.pk).exists())
+        self.assertContains(self.client.get(f"/admin/cyql_challenges/edit/{challenge.pk}/"), "Uitvinken")
+
     def test_cyql_menu_sits_between_reports_and_settings(self):
         admin = get_user_model().objects.create_superuser("beheer", "beheer@example.be", "x" * 12)
         self.client.force_login(admin)

@@ -91,7 +91,9 @@ class Challenge(models.Model):
     participant_count = models.PositiveIntegerField("deelnemers", null=True, blank=True)
     is_active = models.BooleanField("actief in Cyql", default=True)
     show_on_site = models.BooleanField(
-        "tonen op de website", default=True, help_text="Enkel getoonde klassementen kosten API-budget bij de sync."
+        "tonen op de website", default=True, help_text="Uitvinken om dit klassement niet (meer) op de website te tonen; dat blijft zo na elke sync. "
+        "Verwijderen kan niet, want de sync haalt het opnieuw op uit Cyql. "
+        "Enkel getoonde klassementen kosten API-budget bij de sync."
     )
     sort_order = models.PositiveIntegerField("volgorde", default=0)
     scores_updated_at = models.DateTimeField("scores bijgewerkt", null=True, blank=True)
