@@ -117,7 +117,7 @@ Alles wat te koop is, beheer je in **Webshop** > **Artikels**; de soort bepaalt 
 2. Vul naam, adres (bv. `trui-korte-mouw`, zonder spaties), soort, prijs, categorie, artikelnummer en foto in. Het artikelnummer geldt voor alle maten. Bestaat een artikel voor dames en voor heren, maak dan twee artikels: elk met zijn eigen categorie, artikelnummer en adres (bv. `trui-korte-mouw-dames`). Dezelfde naam mag.
 3. *Enkel voor leden* aan: bij het afrekenen kijkt de website of het e-mailadres in de ledenlijst van Cyql staat.
 4. *Zichtbaar in de shop* uit: het artikel verdwijnt uit de shop zonder dat je iets verliest.
-5. Bij **Maten en stock** voeg je per maat een lijn toe: maat, aantal in de kast en *te koop*.
+5. Bij **Maten en stock** voeg je per maat een lijn toe: maat, aantal in de kast en *te koop*. Heeft het artikel geen maten (bv. een bidon), voeg dan geen maat toe of laat de maat leeg: de website maakt zelf één regel *zonder maat* aan, de klant ziet geen maatkeuze en de stock hou je op die ene regel bij.
 6. **Opslaan**.
 
 De stock wijzig je liefst in de stock-app op de gsm, dan komt de reden in het logboek. Een wijziging hier in de beheeromgeving komt niet in het logboek.
@@ -226,7 +226,7 @@ Doe na elke levering van Bioracer en na een telling meteen de aanpassing, zodat 
 
 Op de computer: **Webshop** > **Stock exporteren/importeren** (ook voor de stockbeheerder).
 
-- **Download de stock (csv)**: één regel per artikel, per categorie (Algemeen, Dames, Heren). Bestaat dezelfde naam bij dames en heren, dan staat de categorie tussen haakjes achter de naam, bv. *Trui korte mouw (dames)*. Kolommen: artikel, artikelnummer en dan één kolom per maat (XS tot XXXL) met het aantal in de kast. Het bestand opent in Excel.
+- **Download de stock (csv)**: één regel per artikel, per categorie (Algemeen, Dames, Heren). Bestaat dezelfde naam bij dames en heren, dan staat de categorie tussen haakjes achter de naam, bv. *Trui korte mouw (dames)*. Kolommen: artikel, artikelnummer, één kolom per maat (XS tot XXXL) en een kolom *zonder maat* voor artikels zonder maten, telkens met het aantal in de kast. Het bestand opent in Excel.
 - **Inlezen**: pas de aantallen aan (bv. na een volledige telling) en lees het bestand weer in. De stock van elke maat op een regel wordt **overschreven**; een lege cel telt als 0. Artikels die niet in het bestand staan, blijven ongewijzigd.
 - De website herkent een artikel aan de naam zoals in de export, of anders aan het artikelnummer.
 - Elke wijziging komt in het logboek met als reden *Import csv*. Staat er een fout in het bestand (onbekend artikel, geen getal, ...), dan wordt niets ingelezen en zie je welke regel fout is.

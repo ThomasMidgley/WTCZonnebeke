@@ -119,7 +119,9 @@ class Product(ClusterableModel):
             "variants",
             heading="Maten en stock",
             label="maat",
-            help_text="Enkel voor een artikel. Een pakket gebruikt de maten van zijn onderdelen.",
+            help_text="Enkel voor een artikel. Een pakket gebruikt de maten van zijn onderdelen. "
+            "Geen maten (bv. een bidon)? Laat de maat leeg of voeg geen maat toe: de website maakt dan zelf "
+            "één regel zonder maat aan, waarop je de stock bijhoudt.",
         ),
         InlinePanel("components", heading="Onderdelen (enkel voor een pakket)", label="onderdeel"),
     ]
@@ -191,6 +193,23 @@ class Product(ClusterableModel):
         return [v for v in self.variants.all() if v.is_active]
 
     @property
+    def single_unsized_variant(self):
+        """De enige variant als het artikel geen maten heeft (één regel met een lege maat), anders None."""
+        variants = self.visible_variants()
+        if len(variants) == 1 and not variants[0].size:
+            return variants[0]
+        return None
+
+    def ensure_variant(self):
+        """Een artikel zonder maten krijgt één regel zonder maat: daarop staat de stock en die kies je in de shop.
+
+        Wordt aangeroepen bij het tonen in de webshop en in de stock-app, niet bij elke save: de seed en
+        migraties maken eerst het artikel en dan pas de maten.
+        """
+        if self.kind == self.KIND_ARTICLE and not self.variants.exists():
+            Variant.objects.create(product=self, size="")
+
+    @property
     def section(self):
         """Rubriek in de webshop: de soort, of voor een artikel de categorie."""
         return self.category if self.kind == self.KIND_ARTICLE else self.kind
@@ -210,7 +229,10 @@ class Product(ClusterableModel):
 
 class Variant(Orderable):
     product = ParentalKey(Product, on_delete=models.CASCADE, related_name="variants")
-    size = models.CharField("maat", max_length=10)
+    size = models.CharField(
+        "maat", max_length=10, blank=True,
+        help_text="Leeg voor een artikel zonder maten: de webshop toont dan geen maatkeuze.",
+    )
     stock = models.IntegerField("in de kast", default=0, help_text="Wijzig je dit hier, dan komt dat niet in het logboek.")
     is_active = models.BooleanField("te koop", default=True)
 
@@ -226,8 +248,14 @@ class Variant(Orderable):
         return f"{self.product.title} {self.label}"
 
     @property
+    def size_display(self):
+        return self.size or "zonder maat"
+
+    @property
     def label(self):
         """Maat met de categorie erbij (bv. "Dames M"), zodat een bestelling ondubbelzinnig is."""
+        if not self.size:
+            return ""  # artikel zonder maten: niets achter de naam
         return f"{self.product.category_label} {self.size}".strip()
 
     @property
@@ -430,6 +458,7 @@ class ShopPage(RoutablePageMixin, Page):
         from .services import Cart
 
         product = get_object_or_404(Product, slug=slug, is_visible=True)
+        product.ensure_variant()
         form = AddToCartForm(product, request.POST or None)
         if request.method == "POST" and form.is_valid():
             Cart(request.session).add(

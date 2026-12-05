@@ -84,7 +84,8 @@ def size_table(product):
 
 @stock_required
 def stock_product(request, pk):
-    product = get_object_or_404(Product.objects.prefetch_related("variants"), pk=pk, kind=Product.KIND_ARTICLE)
+    product = get_object_or_404(Product, pk=pk, kind=Product.KIND_ARTICLE)
+    product.ensure_variant()
     return render(request, "stock/product.html", {"product": product, "variants": size_table(product), "tab": "stock"})
 
 
