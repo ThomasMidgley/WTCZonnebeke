@@ -548,7 +548,7 @@ Zie *Livegang-checklist* hieronder: de A-records @ en www weg, public hostnames 
 
 ### Stap 6. Mail naar Microsoft 365
 
-In Cloudflare, voor wtc-zonnebeke.be: MX naar de waarde uit Microsoft 365 (`wtc-zonnebeke-be.mail.protection.outlook.com`, prioriteit 0), SPF vervangen, DKIM-CNAME's toevoegen en DKIM aanzetten in Microsoft Defender, DMARC verbeteren. Daarna mail, smtp, pop en x.\_domainkey verwijderen. Test: mail vanuit Gmail naar elk alias komt toe in Outlook.
+In Cloudflare, voor wtc-zonnebeke.be: MX naar de waarde uit Microsoft 365 (`wtczonnebeke-be0i.mail.protection.outlook.com`, prioriteit 0), SPF vervangen, DKIM-CNAME's toevoegen en DKIM aanzetten in Microsoft Defender, DMARC verbeteren. Daarna mail, smtp, pop en x.\_domainkey verwijderen. Test: mail vanuit Gmail naar elk alias komt toe in Outlook.
 
 ### Stap 7. webdata opzeggen
 
