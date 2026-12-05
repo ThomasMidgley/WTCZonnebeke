@@ -20,7 +20,7 @@ from apps.core.models import CyqlApp
 
 from .client import CyqlClient, CyqlError
 from .member_group import sync_member_group
-from .models import Challenge, ChallengeScore, ClubEvent, ClubStats, Member, Ride, SyncRun
+from .models import Challenge, ChallengeScore, ClubEvent, ClubStats, DeletedChallenge, Member, Ride, SyncRun
 from .news import sync_news
 
 logger = logging.getLogger(__name__)
@@ -110,9 +110,19 @@ def sync_events(client):
 
 def sync_challenges(client):
     items = fetch_all(client, CHALLENGES_QUERY, "challenges")
+    # Cyql geeft ook gearchiveerde challenges terug en zegt niet welke. Overslaan:
+    # wat een beheerder hier verwijderde, en een nieuw klassement dat al afgelopen is.
+    deleted = {str(cyql_id) for cyql_id in DeletedChallenge.objects.values_list("cyql_id", flat=True)}
+    known = {str(cyql_id) for cyql_id in Challenge.objects.values_list("cyql_id", flat=True)}
+    now = timezone.now()
+    skipped = 0
     seen = []
     with transaction.atomic():
         for item in items:
+            end = dt(item.get("endDate"))
+            if str(item["id"]) in deleted or (str(item["id"]) not in known and end and end < now):
+                skipped += 1
+                continue
             # Bestaande klassementen behouden de keuze "tonen" en de volgorde van de beheerder.
             Challenge.objects.update_or_create(
                 cyql_id=item["id"],
@@ -128,7 +138,9 @@ def sync_challenges(client):
             seen.append(item["id"])
         Challenge.objects.exclude(cyql_id__in=seen).update(is_active=False)
 
-    lines = [f"{len(items)} klassementen"]
+    lines = [f"{len(seen)} klassementen"]
+    if skipped:
+        lines.append(f"{skipped} verwijderd of afgelopen overgeslagen")
     for challenge in Challenge.objects.filter(is_active=True, show_on_site=True):
         scores = fetch_all(client, SCORES_QUERY, "challengeScores", {"id": str(challenge.cyql_id)})
         with transaction.atomic():
