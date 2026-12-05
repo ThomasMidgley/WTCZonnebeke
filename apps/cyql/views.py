@@ -13,6 +13,21 @@ from .models import Ride, SyncRun
 from .sync import run_sync
 
 
+def attendance_list(request):
+    """Aanwezigheidslijst voor een rit (PDF, één A4) met alle leden uit Cyql."""
+    from apps.core.models import Huisstijl
+
+    from .aanwezigheden import attendance_pdf
+    from .models import Member
+
+    if not request.user.is_superuser:
+        raise PermissionDenied
+    members = list(Member.objects.order_by("last_name", "first_name").values_list("last_name", "first_name"))
+    response = HttpResponse(attendance_pdf(members, Huisstijl.load()), content_type="application/pdf")
+    response["Content-Disposition"] = 'attachment; filename="aanwezigen-rit.pdf"'
+    return response
+
+
 def sync_now(request):
     """Synchroniseert meteen, bv. na een wijziging in Cyql. Kost API-budget, dus enkel voor beheerders."""
     if not request.user.is_superuser:

@@ -1,7 +1,10 @@
 from django.urls import path, reverse
 from wagtail import hooks
 from wagtail.admin.menu import Menu, MenuItem, SubmenuMenuItem
+from django.utils.functional import cached_property
+from wagtail.admin.views.generic.models import IndexView
 from wagtail.admin.viewsets.model import ModelViewSet
+from wagtail.admin.widgets.button import HeaderButton
 from wagtail.permission_policies import ModelPermissionPolicy
 
 from . import views
@@ -49,8 +52,17 @@ class ChallengeViewSet(ModelViewSet):
         return NoAddPolicy(self.model)
 
 
+class MemberIndexView(IndexView):
+    @cached_property
+    def header_buttons(self):
+        return super().header_buttons + [
+            HeaderButton("Aanwezigheidslijst rit (PDF)", url=reverse("cyql_aanwezigheden"), icon_name="download"),
+        ]
+
+
 class MemberViewSet(ModelViewSet):
     model = Member
+    index_view_class = MemberIndexView
     icon = "group"
     menu_label = "Leden"
     list_display = ["last_name", "first_name", "email", "status"]
@@ -92,7 +104,10 @@ def register_cyql_viewsets():
 
 @hooks.register("register_admin_urls")
 def register_sync_now_url():
-    return [path("cyql/nu-synchroniseren/", views.sync_now, name="cyql_sync_now")]
+    return [
+        path("cyql/nu-synchroniseren/", views.sync_now, name="cyql_sync_now"),
+        path("cyql/aanwezigheden.pdf", views.attendance_list, name="cyql_aanwezigheden"),
+    ]
 
 
 class SuperuserMenuItem(MenuItem):

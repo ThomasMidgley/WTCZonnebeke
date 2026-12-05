@@ -358,6 +358,19 @@ class AdminTests(TestCase):
         self.assertEqual(self.client.post(f"/admin/cyql_challenges/delete/{challenge.pk}/").status_code, 302)
         self.assertFalse(Challenge.objects.filter(pk=challenge.pk).exists())
 
+    def test_attendance_pdf(self):
+        import uuid
+
+        for i in range(120):
+            Member.objects.create(cyql_id=uuid.uuid4(), first_name=f"Voornaam{i}", last_name=f"Naam{i}", status="APPROVED")
+        admin = get_user_model().objects.create_superuser("beheer", "beheer@example.be", "x" * 12)
+        self.client.force_login(admin)
+        self.assertContains(self.client.get("/admin/cyql_members/"), "Aanwezigheidslijst rit (PDF)")
+        response = self.client.get("/admin/cyql/aanwezigheden.pdf")
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertTrue(response.content.startswith(b"%PDF"))
+        self.assertEqual(response.content.count(b"/Type /Page\n"), 1)  # alles op één A4
+
     def test_cyql_menu_sits_between_reports_and_settings(self):
         admin = get_user_model().objects.create_superuser("beheer", "beheer@example.be", "x" * 12)
         self.client.force_login(admin)
