@@ -6,6 +6,9 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 from openpyxl import load_workbook
 
+from apps.core.antispam import STAMP_FIELD
+from apps.core.tests_antispam import old_stamp
+
 from .models import Form, Question, Submission, normalize_be_phone, visible_questions
 
 
@@ -46,7 +49,7 @@ class PublicFormTests(TestCase):
         self.url = self.form.get_absolute_url()
 
     def post(self, **extra):
-        data = {"q_0": "An Peeters", "q_1": "An@Example.com", "q_2": "0470 12 34 56", "q_3": "Ja", "q_4": ["Namiddag"]}
+        data = {STAMP_FIELD: old_stamp(), "q_0": "An Peeters", "q_1": "An@Example.com", "q_2": "0470 12 34 56", "q_3": "Ja", "q_4": ["Namiddag"]}
         data.update(extra)
         return self.client.post(self.url, data)
 
@@ -91,7 +94,16 @@ class PublicFormTests(TestCase):
         self.assertEqual(Submission.objects.count(), 1)
 
     def test_honeypot(self):
-        self.post(website="spam")
+        response = self.post(website_url="http://spam")
+        self.assertRedirects(response, f"{self.url}bedankt/")  # stil: de bot merkt niets
+        self.assertFalse(Submission.objects.exists())
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_too_fast_or_without_stamp(self):
+        from apps.core.antispam import make_stamp
+
+        self.assertContains(self.post(**{STAMP_FIELD: make_stamp()}), "erg snel")
+        self.assertContains(self.post(**{STAMP_FIELD: "vals"}), "liep iets mis")
         self.assertFalse(Submission.objects.exists())
 
     def test_closed(self):

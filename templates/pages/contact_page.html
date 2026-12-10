@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags %}
+{% load wagtailcore_tags wtc %}
 {% block content %}
 {% include "includes/page_head.html" %}
 <div class="wrap content split">
   <form class="form" action="{% pageurl page %}" method="post" novalidate>
     {% csrf_token %}
     {{ form.as_p }}
-    <p class="hp" aria-hidden="true"><label for="website">Laat dit veld leeg</label><input id="website" name="website" tabindex="-1" autocomplete="off"></p>
+    {% antispam_fields %}
     <button class="button" type="submit">Verstuur</button>
   </form>
   {% with club=settings.core.Clubgegevens %}

@@ -9,7 +9,9 @@ from django.test import TestCase, override_settings
 
 from apps.accounts.roles import STOCK_GROUP
 from apps.core import colors
+from apps.core.antispam import STAMP_FIELD
 from apps.core.models import Huisstijl, Integraties, QrInfo, Toegang
+from apps.core.tests_antispam import old_stamp
 
 TENANT = "00000000-0000-0000-0000-000000000001"
 
@@ -183,7 +185,7 @@ class SiteTests(TestCase):
     def test_contact_form_sends_mail_with_reply_to(self):
         response = self.client.post(
             "/contact/",
-            {"naam": "Jan", "e_mailadres": "jan@example.com", "gsm_nummer": "", "bericht": "Mag ik meerijden?"},
+            {STAMP_FIELD: old_stamp(), "naam": "Jan", "e_mailadres": "jan@example.com", "gsm_nummer": "", "bericht": "Mag ik meerijden?"},
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(mail.outbox), 2)
@@ -203,7 +205,7 @@ class SiteTests(TestCase):
         template.save()
         self.client.post(
             "/contact/",
-            {"naam": "Jan", "e_mailadres": "jan@example.com", "gsm_nummer": "", "bericht": "Hallo"},
+            {STAMP_FIELD: old_stamp(), "naam": "Jan", "e_mailadres": "jan@example.com", "gsm_nummer": "", "bericht": "Hallo"},
         )
         self.assertEqual(len(mail.outbox), 1)
 
@@ -212,7 +214,7 @@ class SiteTests(TestCase):
 
         self.client.post(
             "/contact/",
-            {"naam": "Jan", "e_mailadres": "jan@example.com", "gsm_nummer": "", "bericht": "Mag ik meerijden?"},
+            {STAMP_FIELD: old_stamp(), "naam": "Jan", "e_mailadres": "jan@example.com", "gsm_nummer": "", "bericht": "Mag ik meerijden?"},
         )
         self.assertEqual(len(mail.outbox), 2)
         self.assertFalse(FormSubmission.objects.exists())
@@ -221,7 +223,7 @@ class SiteTests(TestCase):
         with mock.patch("django.core.mail.EmailMessage.send", side_effect=OSError("smtp weg")):
             response = self.client.post(
                 "/contact/",
-                {"naam": "Jan", "e_mailadres": "jan@example.com", "gsm_nummer": "", "bericht": "Hallo"},
+                {STAMP_FIELD: old_stamp(), "naam": "Jan", "e_mailadres": "jan@example.com", "gsm_nummer": "", "bericht": "Hallo"},
             )
         self.assertContains(response, "kon niet verstuurd worden")
 
@@ -256,9 +258,34 @@ class SiteTests(TestCase):
     def test_contact_honeypot_drops_spam(self):
         self.client.post(
             "/contact/",
-            {"naam": "Bot", "e_mailadres": "bot@example.com", "bericht": "spam", "website": "http://spam"},
+            {"naam": "Bot", "e_mailadres": "bot@example.com", "bericht": "spam", "website_url": "http://spam"},
         )
         self.assertEqual(len(mail.outbox), 0)
+
+    def test_contact_too_fast_is_refused(self):
+        from apps.core.antispam import make_stamp
+
+        data = {"naam": "Bot", "e_mailadres": "bot@example.com", "gsm_nummer": "", "bericht": "spam"}
+        self.assertContains(self.client.post("/contact/", {**data, STAMP_FIELD: make_stamp()}), "erg snel")
+        self.assertContains(self.client.post("/contact/", data), "liep iets mis")
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_contact_turnstile_when_configured(self):
+        data = {STAMP_FIELD: old_stamp(), "naam": "Jan", "e_mailadres": "jan@example.com", "gsm_nummer": "", "bericht": "Hoi"}
+        with override_settings(TURNSTILE_SITE_KEY="sitekey", TURNSTILE_SECRET_KEY="geheim"):
+            response = self.client.get("/contact/")
+            self.assertContains(response, 'data-sitekey="sitekey"')
+            self.assertIn("challenges.cloudflare.com", response["Content-Security-Policy"])
+            self.assertContains(self.client.post("/contact/", data), "geen robot")
+            self.assertEqual(len(mail.outbox), 0)
+            with mock.patch("apps.core.antispam.turnstile_ok", return_value=True):
+                self.client.post("/contact/", {**data, "cf-turnstile-response": "token"})
+            self.assertEqual(len(mail.outbox), 2)
+
+    def test_contact_without_turnstile_keys_has_no_external_script(self):
+        response = self.client.get("/contact/")
+        self.assertNotContains(response, "challenges.cloudflare.com")
+        self.assertNotIn("challenges.cloudflare.com", response["Content-Security-Policy"])
 
     def test_theme_colors_are_injected(self):
         huisstijl = Huisstijl.load()

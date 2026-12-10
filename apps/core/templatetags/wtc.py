@@ -59,3 +59,18 @@ def euro(value):
         return value
     text = f"{amount:,.2f}".replace(",", " ").replace(".", ",").replace(" ", ".")
     return text[:-3] if text.endswith(",00") else text
+
+
+@register.inclusion_tag("includes/antispam.html")
+def antispam_fields():
+    """Verborgen velden tegen spambots, en de Turnstile-controle als die ingesteld is."""
+    from django.conf import settings
+
+    from apps.core import antispam
+
+    return {
+        "honeypot": antispam.HONEYPOT_FIELD,
+        "stamp_name": antispam.STAMP_FIELD,
+        "stamp": antispam.make_stamp(),
+        "turnstile_site_key": settings.TURNSTILE_SITE_KEY if antispam.turnstile_enabled() else "",
+    }

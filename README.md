@@ -127,8 +127,9 @@ De sessie blijft 30 dagen geldig.
   *Betaald aan VWB* af en exporteer je naar Excel. Na betaling krijgt de besteller de uitnodigingslink uit
   Cyql > Instellingen. Zet de datum van de prijsverhoging elk jaar op 1 december.
 - Vraagtype *Rijksregisternummer* en *afvinken door de beheerder* (één vakje per lijn) werken in elk formulier.
-- Optioneel: captcha met Cloudflare Turnstile via `TURNSTILE_SITE_KEY` en `TURNSTILE_SECRET_KEY` in de stack.
-  Zonder die sleutels houdt een onzichtbare valstrik de meeste spambots tegen.
+- Botbescherming op het contactformulier en alle formulieren (`apps/core/antispam.py`): onzichtbare valstrik,
+  tijdscontrole (niet binnen 3 seconden versturen) en optioneel Cloudflare Turnstile via `TURNSTILE_SITE_KEY` en
+  `TURNSTILE_SECRET_KEY` in de stack (beide nodig).
 
 ### 7. E-mails
 

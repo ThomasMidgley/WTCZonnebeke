@@ -303,10 +303,22 @@ class ContactPage(AbstractEmailForm):
         verbose_name = "contact"
 
     def serve(self, request, *args, **kwargs):
-        # Honeypot tegen spam: een verborgen veld dat mensen niet invullen.
-        if request.method == "POST" and request.POST.get("website"):
+        from apps.core import antispam
+
+        # Spambot in de honeypot: de gewone bedankpagina tonen, maar niets mailen.
+        if request.method == "POST" and antispam.is_honeypot(request.POST):
             return self.render_landing_page(request, None, *args, **kwargs)
-        return super().serve(request, *args, **kwargs)
+        self._remote_ip = antispam.client_ip(request)
+        return antispam.allow_turnstile(super().serve(request, *args, **kwargs))
+
+    def get_form_class(self):
+        from apps.core.antispam import AntispamFormMixin
+
+        return type("ContactForm", (AntispamFormMixin, super().get_form_class()), {})
+
+    def get_form(self, *args, **kwargs):
+        kwargs.setdefault("remote_ip", getattr(self, "_remote_ip", ""))
+        return super().get_form(*args, **kwargs)
 
     def process_form_submission(self, form):
         # Berichten worden niet bewaard: ze gaan enkel per mail naar het bestuur.
