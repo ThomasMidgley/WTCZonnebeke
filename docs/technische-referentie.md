@@ -128,7 +128,7 @@ Geen enkele waarde hieronder hoort in Git, in de chat of in een document. Bewaar
 | CYQL\_API\_KEY | Cyql-koppeling | Cyql-dashboard > Settings > API |
 | STRIPE\_SECRET\_KEY | Betalingen | Stripe > Ontwikkelaars > API-sleutels (sk\_test\_... of sk\_live\_...) |
 | STRIPE\_WEBHOOK\_SECRET | Webhook controleren | Stripe > Ontwikkelaars > Webhooks > eindpunt > Ondertekeningsgeheim (whsec\_...) |
-| TURNSTILE\_SITE\_KEY, TURNSTILE\_SECRET\_KEY | Optionele captcha op formulieren | Cloudflare > Turnstile (zie verder) |
+| TURNSTILE\_SITE\_KEY, TURNSTILE\_SECRET\_KEY | Optionele botcontrole op contactformulier en formulieren (beide nodig) | Cloudflare > Turnstile (zie verder) |
 | TUNNEL\_NETWORK | Naam van het Docker-netwerk van cloudflared | Standaard tunnel |
 | BACKUP\_TIME | Uur van de nachtelijke back-up | Standaard 02:30 |
 | GUNICORN\_WORKERS | Aantal processen | Standaard 2; meer is niet nodig op een Pi |
@@ -373,16 +373,25 @@ Nieuwe sleutel maken in Cyql, in de stack zetten, stack updaten, *Nu synchronise
 
 ## Turnstile en andere integraties
 
-### Cloudflare Turnstile (optioneel)
+### Bescherming tegen spambots (contactformulier en formulieren)
 
-Een captcha op de openbare formulieren (/formulier/...). Zonder Turnstile houdt een onzichtbaar valstrikveld de meeste spambots al tegen; zet Turnstile pas aan als er toch spam binnenkomt.
+Het contactformulier (/contact/) en alle openbare formulieren (/formulier/...) hebben drie lagen. De code staat in `apps/core/antispam.py`; de verborgen velden komen in de pagina via `{% antispam_fields %}`.
 
-1. Cloudflare-dashboard > *Turnstile* > *Add widget*.
-2. Naam `WTC formulieren`, hostnames wtczonnebeke.be en www.wtczonnebeke.be (bij livegang ook wtc-zonnebeke.be), modus *Managed*.
-3. Zet de **site key** in TURNSTILE\_SITE\_KEY en de **secret key** in TURNSTILE\_SECRET\_KEY, en update de stack.
-4. Test een formulier: onderaan verschijnt het Cloudflare-vakje.
+1. **Valstrik (honeypot):** een onzichtbaar veld `website_url`. Een bot die het invult, krijgt de gewone bedankpagina te zien, maar er wordt niets bewaard of gemaild (ook geen bevestigingsmail).
+2. **Tijdscontrole:** het formulier draagt een ondertekend tijdstip (veld `geladen`, ondertekend met SECRET\_KEY). Verstuurd binnen 3 seconden, zonder of met een vervalst tijdstip: foutmelding en niets verstuurd. Langer dan een dag open: de bezoeker moet opnieuw versturen.
+3. **Cloudflare Turnstile:** enkel actief als TURNSTILE\_SITE\_KEY **én** TURNSTILE\_SECRET\_KEY ingesteld zijn. Zonder sleutels (of met maar één) werken de formulieren gewoon met lagen 1 en 2 en laadt er niets van Cloudflare. Turnstile zet geen cookies.
 
-De website past de Content-Security-Policy enkel op formulierpagina's aan zodat challenges.cloudflare.com mag laden, en op de pagina Cyql-app als er een widgetcode is ingesteld (scripts, frames en verbindingen naar *.cyql.app, afbeeldingen en lettertypes via https). De rest van de site laadt geen externe scripts.
+Turnstile instellen:
+
+1. Cloudflare-dashboard > *Turnstile* (links in het menu, onder het account, niet onder een domein) > *Add widget*.
+2. Naam `WTC formulieren`. Hostnames: `www.wtc-zonnebeke.be`, `wtc-zonnebeke.be`, `www.wtczonnebeke.be` en `wtczonnebeke.be`. Widget mode *Managed*. Pre-clearance: *No*.
+3. Kopieer de **Site Key** en de **Secret Key**.
+4. Portainer > stack > omgevingsvariabelen: TURNSTILE\_SITE\_KEY = site key, TURNSTILE\_SECRET\_KEY = secret key. *Update the stack* met *Re-pull image* aan.
+5. Test op de gsm: open /contact/ en een formulier. Onderaan staat het Cloudflare-vakje (meestal vinkt het zichzelf aan). Stuur een testbericht.
+
+Problemen: krijgt iedereen "Bevestig dat je geen robot bent", kijk dan of de hostname in de widget staat en of de twee sleutels niet omgewisseld zijn. Snel uitzetten kan door TURNSTILE\_SECRET\_KEY leeg te maken en de stack te updaten.
+
+De website past de Content-Security-Policy enkel op de contactpagina en de formulierpagina's aan zodat challenges.cloudflare.com mag laden, en op de pagina Cyql-app als er een widgetcode is ingesteld (scripts, frames en verbindingen naar *.cyql.app, afbeeldingen en lettertypes via https). De rest van de site laadt geen externe scripts.
 
 ### Cyql-widget
 
@@ -568,7 +577,7 @@ Voorbereiding vanaf 1 december 2026, live op 1 januari 2027.
 - [ ] Cloudflare: public hostnames voor wtc-zonnebeke.be en www.wtc-zonnebeke.be toevoegen (oude A-records naar 85.10.131.195 eerst weg; kan pas op de dag zelf, anders verdwijnt de oude site te vroeg)
 - [ ] Entra: redirect URI `https://www.wtc-zonnebeke.be/admin/login/callback/` toevoegen
 - [ ] Stack: ALLOWED\_HOSTS en CSRF\_TRUSTED\_ORIGINS uitbreiden met de nieuwe domeinen
-- [ ] Turnstile (als gebruikt): nieuwe hostnames toevoegen
+- [ ] Turnstile: hostnames wtc-zonnebeke.be en www.wtc-zonnebeke.be staan in de widget
 - [ ] Mail-DNS: SPF, DKIM en DMARC nakijken en testen (bv. een mail naar een Gmail-adres, *Origineel bericht tonen*: alles PASS)
 - [ ] Privacyverklaring bijwerken (Stripe, Microsoft 365, Cyql als verwerkers)
 - [ ] Clubreglement goedgekeurd door het bestuur

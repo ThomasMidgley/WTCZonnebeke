@@ -1,10 +1,8 @@
-import requests
 from django import forms
-from django.conf import settings
+
+from apps.core.antispam import AntispamFormMixin
 
 from .models import Question, normalize_be_phone, normalize_national_number, visible_questions
-
-TURNSTILE_VERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
 
 
 def field_for(question):
@@ -98,38 +96,18 @@ class QuestionsMixin:
         return ""
 
 
-class PublicForm(QuestionsMixin, forms.Form):
-    # Valstrik voor spambots: mensen zien dit veld niet.
-    website = forms.CharField(required=False, label="Laat dit veld leeg")
+class PublicForm(AntispamFormMixin, QuestionsMixin, forms.Form):
+    # Honeypot, tijdscontrole en Turnstile: zie apps/core/antispam.py.
 
-    def __init__(self, form_obj, *args, remote_ip=None, **kwargs):
+    def __init__(self, form_obj, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.form_obj = form_obj
-        self.remote_ip = remote_ip
         self.add_questions(form_obj.questions.all())
 
     def clean(self):
         data = self.clean_questions(super().clean())
-        if data.get("website"):
-            raise forms.ValidationError("Er liep iets mis. Probeer opnieuw.")
-        if settings.TURNSTILE_SECRET_KEY and not self.turnstile_ok():
-            raise forms.ValidationError("Bevestig dat je geen robot bent en probeer opnieuw.")
         if self.form_obj.one_per_email:
             email = self.first_email()
             if email and self.form_obj.submissions.filter(email=email).exists():
                 raise forms.ValidationError("Met dit e-mailadres werd dit formulier al ingevuld.")
         return data
-
-    def turnstile_ok(self):
-        token = self.data.get("cf-turnstile-response", "")
-        if not token:
-            return False
-        try:
-            response = requests.post(
-                TURNSTILE_VERIFY,
-                data={"secret": settings.TURNSTILE_SECRET_KEY, "response": token, "remoteip": self.remote_ip or ""},
-                timeout=10,
-            )
-            return bool(response.json().get("success"))
-        except (requests.RequestException, ValueError):
-            return False

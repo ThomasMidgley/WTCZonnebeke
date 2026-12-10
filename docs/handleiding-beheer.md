@@ -362,6 +362,8 @@ Volledige namen op het klassement: open **Pagina's** > **Klassement** en vink *V
 
 **Waar vind ik de berichten van het contactformulier?** In de mailbox van de club. Ze worden niet op de website bewaard. Onder E-mails > Verstuurde mails zie je wel of ze vertrokken zijn. Wie het formulier invult, krijgt een kopie van zijn bericht (mail *Bevestiging contactformulier*; uitzetten kan door *versturen* uit te vinken).
 
+**Er komt spam binnen via het contactformulier of een formulier.** De website houdt bots op drie manieren tegen: een onzichtbaar veld dat enkel bots invullen, een controle op formulieren die binnen enkele seconden verstuurd worden, en (als de penningmeester het ingesteld heeft) een controle van Cloudflare. Die laatste vinkt zich meestal vanzelf aan; soms moet een bezoeker op het vakje *Ik ben een mens* tikken. Een bezoeker die de melding "Dat ging wel erg snel" krijgt, moet gewoon opnieuw op Verstuur tikken. Blijft er toch spam binnenkomen, meld het dan aan de penningmeester.
+
 **Ik heb iets fout gezet.** Bij een pagina vind je via **Geschiedenis** elke vorige versie terug. Voor al het andere: vraag de penningmeester; elke nacht wordt er een back-up gemaakt.
 
 Vragen of problemen: Steve Vermeulen, penningmeester.

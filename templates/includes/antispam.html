@@ -1,0 +1,6 @@
+<p class="hp" aria-hidden="true"><label for="id_{{ honeypot }}">Laat dit veld leeg</label><input id="id_{{ honeypot }}" name="{{ honeypot }}" tabindex="-1" autocomplete="off"></p>
+<input type="hidden" name="{{ stamp_name }}" value="{{ stamp }}">
+{% if turnstile_site_key %}
+  <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-language="nl"></div>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+{% endif %}
