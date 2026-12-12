@@ -6,7 +6,6 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
-from django.db.models import Q
 import csv
 import io
 
@@ -173,17 +172,6 @@ def adjust(request, pk):
         return redirect("stock:product", pk=variant.product_id)
     movements = variant.movements.select_related("user")[:10]
     return render(request, "stock/adjust.html", {"variant": variant, "form": form, "movements": movements, "tab": "stock"})
-
-
-@stock_required
-def search(request):
-    query = request.GET.get("q", "").strip()
-    orders = []
-    if query:
-        orders = Order.objects.filter(
-            Q(number__icontains=query) | Q(name__icontains=query) | Q(email__icontains=query) | Q(phone__icontains=query)
-        ).exclude(status__in=[Order.PENDING, Order.EXPIRED])[:30]
-    return render(request, "stock/search.html", {"query": query, "orders": orders, "tab": "zoeken"})
 
 
 @stock_required

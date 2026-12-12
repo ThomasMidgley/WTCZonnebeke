@@ -23,7 +23,6 @@
     <a href="{% url 'stock:to_deliver' %}"{% if tab == "leveren" %} aria-current="page"{% endif %}>Te leveren</a>
     <a href="{% url 'stock:stock' %}"{% if tab == "stock" %} aria-current="page"{% endif %}>Stock</a>
     <a href="{% url 'stock:order_list' %}"{% if tab == "bestellen" %} aria-current="page"{% endif %}>Bestellen</a>
-    <a href="{% url 'stock:search' %}"{% if tab == "zoeken" %} aria-current="page"{% endif %}>Zoeken</a>
     <a href="{% url 'stock:log' %}"{% if tab == "logboek" %} aria-current="page"{% endif %}>Logboek</a>
   </nav>
 </body>
