@@ -165,6 +165,12 @@ def membership_inactive_export(request, pk):
 def answers_export(request, pk):
     form_obj = get_object_or_404(Form, pk=pk)
     header, rows = services.submissions_table(form_obj)
+    checks = form_obj.check_labels()
+    if form_obj.is_membership_form and checks:
+        # Lidgeld: de afvinkvakjes (Betaald aan VWB) eerst, zoals op het scherm.
+        n = len(checks)
+        header = header[-n:] + header[:-n]
+        rows = [row[-n:] + row[:-n] for row in rows]
     content = services.xlsx_response_bytes(form_obj.title, header, rows)
     return xlsx_response(content, form_obj.title)
 

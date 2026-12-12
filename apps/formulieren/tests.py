@@ -205,6 +205,34 @@ class MembershipCompareTests(TestCase):
         sheet = load_workbook(BytesIO(xlsx.content)).active
         self.assertEqual([c.value for c in sheet[2]], ["Piet", "Desmet", "piet@example.com"])
 
+    def test_membership_answers_have_fixed_columns(self):
+        from decimal import Decimal
+
+        from apps.shop.models import Order, OrderLine, Product
+
+        self.form.admin_checks = "Betaald aan VWB"
+        self.form.save()
+        product = Product.objects.get(slug="lidgeld")
+        order = Order.objects.create(name="Jef Vandamme", email="jef@example.com", total=Decimal("75"))
+        OrderLine.objects.create(order=order, product=product, title="1e aansluiting", quantity=1, unit_price=Decimal("75"))
+        Submission.objects.create(form=self.form, email="jef@example.com", order_number=order.number, answers=[
+            ["Aansluiting", "1e aansluiting"], ["Besteld door", "Jef Vandamme"], ["Naam", "Vandamme"],
+            ["Voornaam", "Mia"], ["E-mailadres", "mia@example.com"], ["Telefoon", "0470 12 34 56"]])
+        Submission.objects.create(form=self.form, email="", order_number="ledenlijst 2027", answers=[
+            ["Aansluiting", "2e aansluiting"], ["Naam", "Maes"], ["Voornaam", "Lies"], ["Bedrag (ledenlijst)", 60]])
+        page = self.client.get(f"/admin/formulieren/{self.form.pk}/antwoorden/")
+        self.assertEqual(page.context["header"], [
+            "Ingediend op", "E-mailadres", "Rijksregisternummer", "Naam", "Voornaam", "Straat en nummer", "Postcode",
+            "Gemeente", "Geboortedatum", "Geslacht", "Telefoon", "Aansluiting", "Bedrag"])
+        self.assertEqual(page.context["checks"], ["Betaald aan VWB"])
+        rows = [row["cells"] for row in page.context["table"]]
+        self.assertEqual(rows[-2][1:], ["mia@example.com", "", "Vandamme", "Mia", "", "", "", "", "", "0470 12 34 56",
+                                        "1e aansluiting", "€ 75,00"])
+        self.assertEqual(rows[-1][11:], ["2e aansluiting", "€ 60,00"])
+        self.assertNotContains(page, "Besteld door")
+        sheet = load_workbook(BytesIO(self.client.get(f"/admin/formulieren/{self.form.pk}/export/").content)).active
+        self.assertEqual([c.value for c in sheet[1]][:3], ["Betaald aan VWB", "Ingediend op", "E-mailadres"])
+
     def test_free_family_members_are_not_compared(self):
         from apps.formulieren.herinschrijving import compare
 
