@@ -237,10 +237,9 @@ Op de computer: **Webshop** > **Stock exporteren/importeren** (ook voor de stock
 - De website herkent een artikel aan de naam zoals in de export, of anders aan het artikelnummer.
 - Elke wijziging komt in het logboek met als reden *Import csv*. Staat er een fout in het bestand (onbekend artikel, geen getal, ...), dan wordt niets ingelezen en zie je welke regel fout is.
 
-### Tabblad Zoeken en Logboek
+### Tabblad Logboek
 
-- **Zoeken**: zoek een bestelling op nummer, naam, e-mailadres of gsm-nummer, ook al geleverde.
-- **Logboek**: elke stockwijziging met datum, wie ze deed en waarom. Handig als een telling niet klopt.
+Elke stockwijziging met datum, wie ze deed en waarom. Handig als een telling niet klopt.
 
 ### In de beheeromgeving
 

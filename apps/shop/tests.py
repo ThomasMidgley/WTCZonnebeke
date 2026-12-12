@@ -196,7 +196,7 @@ class ShopTests(ShopBase):
         self.client.force_login(other)
         self.assertEqual(self.client.get("/stock/").status_code, 403)
         self.client.force_login(self.stock_user())
-        for url in ("/stock/", "/stock/voorraad/", "/stock/zoeken/?q=Jan", "/stock/logboek/"):
+        for url in ("/stock/", "/stock/voorraad/", "/stock/logboek/"):
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
     def test_ready_and_delivered(self):
