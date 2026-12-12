@@ -1,4 +1,5 @@
 import logging
+from decimal import Decimal, InvalidOperation
 from io import BytesIO
 
 from django.utils.timezone import localtime
@@ -68,8 +69,66 @@ def xlsx_response_bytes(title, header, rows):
     return buffer.getvalue()
 
 
+# Lidgeld: enkel deze kolommen, in deze volgorde (de afvinkvakjes komen ervoor of erachter).
+MEMBERSHIP_COLUMNS = [
+    "Ingediend op", "E-mailadres", "Rijksregisternummer", "Naam", "Voornaam", "Straat en nummer", "Postcode",
+    "Gemeente", "Geboortedatum", "Geslacht", "Telefoon", "Aansluiting", "Bedrag",
+]
+IMPORTED_AMOUNT_LABELS = ("Bedrag", "Bedrag (ledenlijst)")
+
+
+def format_amount(value):
+    if value in (None, ""):
+        return ""
+    try:
+        amount = Decimal(str(value).replace("€", "").replace(",", ".").strip())
+    except InvalidOperation:
+        return str(value)
+    return f"€ {amount:.2f}".replace(".", ",")
+
+
+def membership_amounts(submissions):
+    """Bedrag per (bestelnummer, soort aansluiting), uit de bestellingen van de webshop."""
+    from apps.shop.models import OrderLine
+
+    numbers = {s.order_number for s in submissions if s.order_number}
+    amounts = {}
+    for line in OrderLine.objects.filter(order__number__in=numbers).select_related("order"):
+        amounts.setdefault((line.order.number, line.title), line.unit_price)
+    return amounts
+
+
+def membership_table(form, submissions):
+    """Lidgeld: per persoon de gegevens voor de VWB, de soort aansluiting en het betaalde bedrag."""
+    checks = form.check_labels()
+    amounts = membership_amounts(submissions)
+    rows = []
+    for submission in submissions:
+        answers = dict((label, value) for label, value in submission.answers)
+        membership = str(answers.get("Aansluiting", ""))
+        amount = amounts.get((submission.order_number, membership))
+        if amount is None:
+            # Ingelezen uit Excel: het bedrag staat in de antwoorden.
+            amount = next((answers[label] for label in IMPORTED_AMOUNT_LABELS if answers.get(label) not in (None, "")), "")
+        values = {
+            "Ingediend op": localtime(submission.created_at).strftime("%d/%m/%Y %H:%M"),
+            "E-mailadres": answers.get("E-mailadres") or submission.email,
+            "Bedrag": format_amount(amount),
+        }
+        rows.append(
+            [values[c] if c in values else answers.get(c, "") for c in MEMBERSHIP_COLUMNS]
+            + ["ja" if submission.checks.get(label) else "nee" for label in checks]
+        )
+    return MEMBERSHIP_COLUMNS + checks, rows
+
+
 def submissions_table(form):
-    """Kolommen: datum, e-mail, bestelling, elke vraag (ook vragen die intussen gewijzigd zijn) en de afvinkvakjes."""
+    """Kolommen: datum, e-mail, bestelling, elke vraag (ook vragen die intussen gewijzigd zijn) en de afvinkvakjes.
+
+    Het lidgeldformulier heeft een vaste kolomindeling (zie membership_table).
+    """
+    if form.is_membership_form:
+        return membership_table(form, list(form.submissions.all().order_by("created_at")))
     submissions = list(form.submissions.all().order_by("created_at"))
     labels = [q.label for q in form.questions.all()]
     for submission in submissions:

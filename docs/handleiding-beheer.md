@@ -153,7 +153,7 @@ Bij een artikel met het vinkje *enkel samen met een 1e aansluiting* kan de klant
 
 ### De lijst met aansluitingen en de VWB
 
-1. Ga naar **Formulieren** en klik bij *Lidgeld* op de link met het aantal **antwoorden**. Na betaling staat daar elke aansluiting als een aparte rij, met het soort aansluiting, het bestelnummer en alle gegevens.
+1. Ga naar **Formulieren** en klik bij *Lidgeld* op de link met het aantal **antwoorden**. Na betaling staat daar elke aansluiting als een aparte rij. Bij het lidgeld zijn de kolommen vast, ook in de Excel-export: *Betaald aan VWB*, ingediend op, e-mailadres, rijksregisternummer, naam, voornaam, adres, geboortedatum, geslacht, telefoon, *Aansluiting* (1e, 2e of gratis gezinsaansluiting) en *Bedrag* (wat er voor die aansluiting betaald werd; bij ingelezen leden het bedrag uit de lijst).
 2. Vooraan elke rij staat het vakje **Betaald aan VWB**. Vink het aan zodra het lidgeld aan de VWB betaald is en klik onderaan op **Afvinkingen opslaan**.
 3. Met **Exporteer naar Excel** krijg je de hele lijst, met de vinkjes als kolommen *ja* of *nee*.
 
