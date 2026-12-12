@@ -1,0 +1,27 @@
+{% extends "stock/base.html" %}
+{% block title %}Bestellen{% endblock %}
+{% block heading %}Te bestellen{% endblock %}
+{% block content %}
+{% if articles %}
+  <p class="note">Wat er na de openstaande bestellingen tekort is: <strong>{{ total }} stuk{{ total|pluralize:"s" }}</strong>. Na de levering tel je het bij in de stock (tabblad Stock, reden <em>Levering Bioracer</em>); dan verdwijnt het hier.</p>
+  <ul class="tobuy">
+    {% for article in articles %}
+      <li>
+        <div class="title"><strong>{{ article.product.title }}</strong>{% if article.product.article_number %}<span class="meta">{{ article.product.article_number }}</span>{% endif %}</div>
+        <table>
+          {% for size in article.sizes %}
+            <tr>
+              <td class="size"><a href="{% url 'stock:product' article.product.pk %}">{{ size.size }}</a></td>
+              <td class="count">{{ size.count }}</td>
+              <td class="orders">{% for number in size.orders %}{{ number }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+            </tr>
+          {% endfor %}
+        </table>
+      </li>
+    {% endfor %}
+  </ul>
+  <a class="big secondary" href="?csv=1">Download lijst (csv)</a>
+{% else %}
+  <p class="empty">Niets te bestellen: er is genoeg in de kast voor alle openstaande bestellingen.</p>
+{% endif %}
+{% endblock %}

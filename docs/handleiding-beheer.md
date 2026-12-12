@@ -209,9 +209,13 @@ Hier staan alle betaalde bestellingen, de oudste bovenaan. Tik op een bestelling
 2. Bij het afhalen tik je op **Geleverd** en bevestig je. De stock gaat pas nu omlaag.
 3. Met **Bel** of **Mail** neem je rechtstreeks contact op met de klant.
 
-Staat er **voorbestelling** bij een lijn, dan was die maat niet meer in voorraad toen de klant bestelde. Bestel ze bij bij Bioracer en meld de bestelling pas klaar als alles binnen is.
+Staat er **voorbestelling** bij een lijn, dan was die maat niet meer in voorraad toen de klant bestelde. Bestel ze bij bij Bioracer (zie het tabblad **Bestellen**) en meld de bestelling pas klaar als alles binnen is.
 
 De knop **Niet afgehaald: terug in voorraad** verschijnt pas 4 weken nadat je de bestelling klaar meldde. Het geld wordt niet automatisch teruggestort; dat regelt de penningmeester.
+
+### Tabblad Bestellen
+
+Hier staat wat je bij Bioracer moet bestellen: per artikel (met artikelnummer) en per maat hoeveel er tekortkomt voor de openstaande bestellingen, en welke bestellingen erop wachten. Met **Download lijst (csv)** krijg je dezelfde lijst om door te mailen of in Excel te openen. Komt de levering binnen, tel ze dan bij in het tabblad Stock (reden *Levering Bioracer*); dan verdwijnt ze uit deze lijst.
 
 ### Tabblad Stock
 
