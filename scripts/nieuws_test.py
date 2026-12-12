@@ -11,9 +11,9 @@ Wat het doet:
      (onderwerp = titel, tekst = beschrijving), vanuit het adres van --afzender.
 
 Gebruik:
-  python nieuws_test.py leden@wtczonnebeke.be
-  python nieuws_test.py leden@wtczonnebeke.be --bericht 2
-  python nieuws_test.py leden@wtczonnebeke.be --bericht 1 --verstuur
+  python nieuws_test.py leden@wtc-zonnebeke.be
+  python nieuws_test.py leden@wtc-zonnebeke.be --bericht 2
+  python nieuws_test.py leden@wtc-zonnebeke.be --bericht 1 --verstuur
 
 De sleutels komen uit de omgevingsvariabelen CYQL_API_KEY, AZURE_TENANT_ID, AZURE_CLIENT_ID en
 AZURE_CLIENT_SECRET. Ontbreekt er een, dan vraagt het script erom (geheimen worden niet getoond
@@ -86,7 +86,7 @@ def mail_parts(description):
 
 def main():
     parser = argparse.ArgumentParser(description="Mail één Cyql-nieuwsbericht naar de ledengroep.")
-    parser.add_argument("groep", help="e-mailadres van de groep, bv. leden@wtczonnebeke.be")
+    parser.add_argument("groep", help="e-mailadres van de groep, bv. leden@wtc-zonnebeke.be")
     parser.add_argument("--bericht", type=int, default=1, help="nummer van het bericht in de lijst (standaard 1)")
     parser.add_argument("--afzender", default=os.environ.get("DEFAULT_FROM_EMAIL", ""), help="mailbox waaruit de mail vertrekt")
     parser.add_argument("--verstuur", action="store_true", help="de mail echt versturen (anders enkel tonen)")

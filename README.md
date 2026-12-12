@@ -22,17 +22,17 @@ Openbare website van wielertoeristenclub WTC Zonnebeke vzw, met een beheeromgevi
 
 1. Ga naar [Entra admin center](https://entra.microsoft.com) > *Applications* > *App registrations* > *New registration*.
 2. Naam: `WTC Website`. Account types: *Accounts in this organizational directory only*.
-3. Redirect URI: platform *Web*, adres `https://www.wtczonnebeke.be/admin/login/callback/`
+3. Redirect URI: platform *Web*, adres `https://www.wtc-zonnebeke.be/admin/login/callback/` (en eventueel ook het oude `https://www.wtczonnebeke.be/admin/login/callback/`)
    (voeg later ook `https://www.wtc-zonnebeke.be/admin/login/callback/` toe bij de overstap).
 4. Noteer de **Application (client) ID**.
 5. *Certificates & secrets* > *New client secret*. Kopieer de **Value** meteen; die zie je maar één keer.
 6. *API permissions*:
    - Microsoft Graph > *Delegated* > `openid`, `profile`, `email`, `User.Read` (standaard al aanwezig).
    - Microsoft Graph > *Application* > `Mail.Send`, en klik op *Grant admin consent*.
-7. Beperk `Mail.Send` tot de mailbox info@wtczonnebeke.be, anders mag de app vanuit elke mailbox mailen.
+7. Beperk `Mail.Send` tot de mailbox info@wtc-zonnebeke.be, anders mag de app vanuit elke mailbox mailen.
    In Exchange Online PowerShell:
    ```powershell
-   New-ApplicationAccessPolicy -AppId <client-id> -PolicyScopeGroupId info@wtczonnebeke.be `
+   New-ApplicationAccessPolicy -AppId <client-id> -PolicyScopeGroupId info@wtc-zonnebeke.be `
      -AccessRight RestrictAccess -Description "WTC Website mag enkel als info@ mailen"
    ```
 
@@ -58,10 +58,12 @@ In *Cloudflare Zero Trust* > *Networks* > *Tunnels* > je bestaande tunnel > *Pub
 
 | Subdomain | Domain | Service |
 | --- | --- | --- |
-| `www` | `wtczonnebeke.be` | `http://wtc-website:8000` |
-| (leeg) | `wtczonnebeke.be` | `http://wtc-website:8000` |
+| `www` | `wtc-zonnebeke.be` | `http://wtc-website:8000` |
+| (leeg) | `wtc-zonnebeke.be` | `http://wtc-website:8000` |
+| `www` | `wtczonnebeke.be` | `http://wtc-website:8000` (oud domein, stuurt door; houden tot het vervalt) |
+| (leeg) | `wtczonnebeke.be` | `http://wtc-website:8000` (idem) |
 
-Optioneel en aangeraden: *Access* > *Applications* > *Self-hosted* voor `www.wtczonnebeke.be/admin`,
+Optioneel en aangeraden: *Access* > *Applications* > *Self-hosted* voor `www.wtc-zonnebeke.be/admin`,
 met Microsoft Entra ID als login. Dan ziet niemand buiten de club zelfs het aanmeldscherm.
 
 ### 4. Cyql
@@ -142,7 +144,7 @@ Rijksregisternummers komen nooit voluit in een mail. Welke mails er bestaan, sta
 
 ### 8. Eerste keer aanmelden
 
-Ga naar `https://www.wtczonnebeke.be/admin/` en meld je aan met info@wtczonnebeke.be.
+Ga naar `https://www.wtc-zonnebeke.be/admin/` en meld je aan met info@wtc-zonnebeke.be.
 Onder **Instellingen** vind je: Huisstijl, Clubgegevens, Clubreglement, Vzw-statuten, Integraties, Toegang en QR-info pijltjes.
 Sponsors beheer je via het menu **Sponsors**.
 
