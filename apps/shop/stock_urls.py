@@ -10,6 +10,7 @@ urlpatterns = [
     path("voorraad/", views.stock_overview, name="stock"),
     path("voorraad/artikel/<int:pk>/", views.stock_product, name="product"),
     path("voorraad/<int:pk>/", views.adjust, name="adjust"),
+    path("bestellen/", views.order_list, name="order_list"),
     path("zoeken/", views.search, name="search"),
     path("logboek/", views.log, name="log"),
     path("manifest.webmanifest", views.manifest, name="manifest"),

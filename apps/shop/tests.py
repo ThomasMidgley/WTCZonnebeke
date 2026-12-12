@@ -280,6 +280,25 @@ class ShopTests(ShopBase):
         )
         self.assertRedirects(response, f"/stock/voorraad/artikel/{self.trui.pk}/")
 
+    def test_stock_app_order_list(self):
+        self.client.force_login(self.stock_user())
+        self.assertContains(self.client.get("/stock/bestellen/"), "Niets te bestellen")
+        self.add_to_cart(self.trui, [self.trui_xs], qty=2)
+        self.checkout()
+        self.webhook("checkout.session.completed")
+        order = Order.objects.get()
+        response = self.client.get("/stock/bestellen/")
+        [article] = response.context["articles"]
+        self.assertEqual(article["product"], self.trui)
+        self.assertEqual([(s["size"], s["count"], s["orders"]) for s in article["sizes"]], [("XS", 2, [order.number])])
+        self.assertContains(response, 'aria-current="page">Bestellen')
+        csv_text = self.client.get("/stock/bestellen/?csv=1").content.decode("utf-8-sig")
+        self.assertIn(f"{self.trui.article_number};{self.trui.title};", csv_text)
+        self.assertIn(f";XS;2;{order.number}", csv_text)
+        # Na de levering van Bioracer is er niets meer te bestellen.
+        self.client.post(f"/stock/voorraad/{self.trui_xs.pk}/", {"delta": "2", "reason": "Levering Bioracer", "detail": ""})
+        self.assertEqual(self.client.get("/stock/bestellen/").context["articles"], [])
+
     def test_stock_csv_export_and_import(self):
         from . import stock_csv
 

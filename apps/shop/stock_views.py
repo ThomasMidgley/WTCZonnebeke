@@ -7,7 +7,10 @@ from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
-from django.http import JsonResponse
+import csv
+import io
+
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.templatetags.static import static
 from django.views.decorators.http import require_POST
@@ -87,6 +90,53 @@ def stock_product(request, pk):
     product = get_object_or_404(Product, pk=pk, kind=Product.KIND_ARTICLE)
     product.ensure_variant()
     return render(request, "stock/product.html", {"product": product, "variants": size_table(product), "tab": "stock"})
+
+
+def to_order():
+    """Wat bij Bioracer besteld moet worden: per maat het tekort na de openstaande bestellingen.
+
+    Tekort = gereserveerd (betaald, klaargelegd of aan het afrekenen) min wat in de kast ligt.
+    Geeft een lijst van artikels met hun maten en de bestellingen die erop wachten.
+    """
+    from .models import OrderLine
+
+    articles = []
+    products = Product.objects.filter(kind=Product.KIND_ARTICLE).prefetch_related("variants")
+    for product in products:
+        sizes = []
+        for variant in size_table(product):
+            short = -variant.available
+            if short > 0:
+                orders = sorted({
+                    line.order.number for line in
+                    OrderLine.objects.reserving().filter(variant=variant).select_related("order")
+                })
+                sizes.append({"variant": variant, "size": variant.size_display, "count": short, "orders": orders})
+        if sizes:
+            articles.append({"product": product, "sizes": sizes, "total": sum(s["count"] for s in sizes)})
+    order = {key: index for index, (key, _) in enumerate(Product.ARTICLE_CATEGORIES)}
+    articles.sort(key=lambda a: (order.get(a["product"].category, 99), a["product"].title))
+    return articles
+
+
+@stock_required
+def order_list(request):
+    articles = to_order()
+    if request.GET.get("csv"):
+        buffer = io.StringIO()
+        buffer.write("\ufeff")  # zodat Excel de accenten juist toont
+        writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n")
+        writer.writerow(["Artikelnummer", "Artikel", "Categorie", "Maat", "Aantal", "Bestellingen"])
+        for article in articles:
+            product = article["product"]
+            for size in article["sizes"]:
+                writer.writerow([product.article_number, product.title, product.get_category_display(),
+                                 size["size"], size["count"], ", ".join(size["orders"])])
+        response = HttpResponse(buffer.getvalue(), content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="te-bestellen.csv"'
+        return response
+    total = sum(a["total"] for a in articles)
+    return render(request, "stock/order_list.html", {"articles": articles, "total": total, "tab": "bestellen"})
 
 
 REASONS = [
