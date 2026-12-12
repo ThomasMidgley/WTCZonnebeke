@@ -10,9 +10,9 @@ Wat het doet:
   4. enkel met --uitvoeren: zet het testadres als gast in de tenant (zonder mail) en voegt het toe aan de groep.
 
 Gebruik:
-  python ledengroep_test.py leden@wtczonnebeke.be
-  python ledengroep_test.py leden@wtczonnebeke.be --test-adres iemand@gmail.com
-  python ledengroep_test.py leden@wtczonnebeke.be --test-adres iemand@gmail.com --uitvoeren
+  python ledengroep_test.py leden@wtc-zonnebeke.be
+  python ledengroep_test.py leden@wtc-zonnebeke.be --test-adres iemand@gmail.com
+  python ledengroep_test.py leden@wtc-zonnebeke.be --test-adres iemand@gmail.com --uitvoeren
 
 Tenant-ID, client-ID en geheim komen uit de omgevingsvariabelen AZURE_TENANT_ID,
 AZURE_CLIENT_ID en AZURE_CLIENT_SECRET. Ontbreekt er een, dan vraagt het script erom
@@ -96,7 +96,7 @@ def step(title):
 
 def main():
     parser = argparse.ArgumentParser(description="Test de ledengroep in Microsoft 365 zonder Cyql.")
-    parser.add_argument("groep", help="e-mailadres van de groep, bv. leden@wtczonnebeke.be")
+    parser.add_argument("groep", help="e-mailadres van de groep, bv. leden@wtc-zonnebeke.be")
     parser.add_argument("--test-adres", help="één extern adres om als gast toe te voegen")
     parser.add_argument("--uitvoeren", action="store_true", help="het testadres echt toevoegen (anders enkel lezen)")
     args = parser.parse_args()

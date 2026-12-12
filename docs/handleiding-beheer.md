@@ -4,9 +4,9 @@ _Kopie van de online versie, bijgewerkt op 2 november 2026._
 
 ## Aanmelden en de beheeromgeving
 
-Je meldt je aan met je eigen clubaccount van Microsoft (voornaam@wtczonnebeke.be); een apart wachtwoord voor de website is er niet.
+Je meldt je aan met je eigen clubaccount van Microsoft (voornaam@wtc-zonnebeke.be); een apart wachtwoord voor de website is er niet.
 
-1. Ga naar **www.wtczonnebeke.be/admin/** (na de livegang: www.wtc-zonnebeke.be/admin/).
+1. Ga naar **www.wtc-zonnebeke.be/admin/**.
 2. Klik op **Aanmelden met Microsoft** en meld je aan zoals in Outlook.
 3. Kom je op een melding dat je geen toegang hebt? Vraag de beheerder om je e-mailadres toe te voegen bij Instellingen > Toegang.
 
@@ -181,11 +181,11 @@ Het formulier opnieuw gebruiken voor een nieuw seizoen? Exporteer eerst de antwo
 
 ## Bestellingen en de stock-app op de gsm
 
-De stockbeheerder werkt volledig op de gsm, in de **stock-app**: www.wtczonnebeke.be/stock/. Een beheerder vindt dezelfde app in de beheeromgeving onder **Webshop** > **Stock-app (gsm)**.
+De stockbeheerder werkt volledig op de gsm, in de **stock-app**: www.wtc-zonnebeke.be/stock/. Een beheerder vindt dezelfde app in de beheeromgeving onder **Webshop** > **Stock-app (gsm)**.
 
 ### De app op het startscherm zetten (Android)
 
-1. Open www.wtczonnebeke.be/stock/ in Chrome en meld je aan met je clubaccount.
+1. Open www.wtc-zonnebeke.be/stock/ in Chrome en meld je aan met je clubaccount.
 2. Tik op de drie puntjes rechtsboven > **Toevoegen aan startscherm** (of **App installeren**).
 3. Vanaf nu open je de stock-app met het icoontje, zoals een gewone app. Je blijft 30 dagen aangemeld.
 
@@ -273,7 +273,7 @@ Er zijn ook twee extra mogelijkheden, die het lidgeld gebruikt maar die in elk f
 
 ### De link delen
 
-In de lijst van formulieren klik je op **antwoorden**; bovenaan staat de link om te delen (www.wtczonnebeke.be/formulier/...). Het formulier is niet gelinkt op de website en Google toont het niet. Wie de link heeft, kan antwoorden. Een oude link onbruikbaar maken: wijzig de **geheime code**.
+In de lijst van formulieren klik je op **antwoorden**; bovenaan staat de link om te delen (www.wtc-zonnebeke.be/formulier/...). Het formulier is niet gelinkt op de website en Google toont het niet. Wie de link heeft, kan antwoorden. Een oude link onbruikbaar maken: wijzig de **geheime code**.
 
 ### Antwoorden en Excel
 
@@ -333,7 +333,7 @@ In het menu **Cyql** (enkel voor beheerders):
 
 ### Ledengroep: mailen naar alle leden
 
-Het adres van de ledengroep (bv. leden@wtczonnebeke.be) is een groep in Microsoft 365. Wie een account in de tenant heeft (het bestuur), mailt vanuit Outlook naar dat adres en elk actief lid krijgt de mail. De leden zien enkel het groepsadres, niet elkaars adressen.
+Het adres van de ledengroep (bv. leden@wtc-zonnebeke.be) is een groep in Microsoft 365. Wie een account in de tenant heeft (het bestuur), mailt vanuit Outlook naar dat adres en elk actief lid krijgt de mail. De leden zien enkel het groepsadres, niet elkaars adressen.
 
 - De website houdt de groep zelf bij: na elke nachtelijke sync komen nieuwe goedgekeurde Cyql-leden erbij en gaat wie niet meer goedgekeurd is eruit. Het verslag staat bij **Synchronisaties** (regel *ledengroep*).
 - Enkel gebruikers van de tenant kunnen naar de groep mailen. Een antwoord van een lid op een groepsmail komt niet aan: vermeld in de mail naar welk adres ze kunnen antwoorden.

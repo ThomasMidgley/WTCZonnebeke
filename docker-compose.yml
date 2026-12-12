@@ -14,9 +14,9 @@ services:
       - wtc-data:/data
     environment:
       SECRET_KEY: ${SECRET_KEY}
-      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-wtczonnebeke.be,www.wtczonnebeke.be}
-      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-https://wtczonnebeke.be,https://www.wtczonnebeke.be}
-      BASE_URL: ${BASE_URL:-https://www.wtczonnebeke.be}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-wtc-zonnebeke.be,www.wtc-zonnebeke.be,wtczonnebeke.be,www.wtczonnebeke.be}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-https://wtc-zonnebeke.be,https://www.wtc-zonnebeke.be,https://wtczonnebeke.be,https://www.wtczonnebeke.be}
+      BASE_URL: ${BASE_URL:-https://www.wtc-zonnebeke.be}
       SITE_NOINDEX: ${SITE_NOINDEX:-1}
       CANONICAL_HOST: ${CANONICAL_HOST:-}
       AZURE_TENANT_ID: ${AZURE_TENANT_ID:-}

@@ -114,9 +114,9 @@ Geen enkele waarde hieronder hoort in Git, in de chat of in een document. Bewaar
 | Variabele | Waarvoor | Waar haal je de waarde |
 | --- | --- | --- |
 | SECRET\_KEY | Ondertekening sessies en CSRF. Verplicht. | Zelf maken: `python -c "import secrets; print(secrets.token_urlsafe(50))"`. Wijzigen meldt iedereen af. |
-| ALLOWED\_HOSTS | Domeinen die de site aanvaardt | Nu: wtczonnebeke.be,www.wtczonnebeke.be. Na livegang ook wtc-zonnebeke.be en www.wtc-zonnebeke.be. |
-| CSRF\_TRUSTED\_ORIGINS | Idem, met https:// ervoor | Zelfde domeinen, bv. https://www.wtczonnebeke.be |
-| BASE\_URL | Adres in mails, links en Stripe-terugkeer | https://www.wtczonnebeke.be (na livegang het nieuwe domein) |
+| ALLOWED\_HOSTS | Domeinen die de site aanvaardt | wtc-zonnebeke.be,www.wtc-zonnebeke.be,wtczonnebeke.be,www.wtczonnebeke.be (het oude domein blijft erin zolang het bestaat: de site stuurt het door) |
+| CSRF\_TRUSTED\_ORIGINS | Idem, met https:// ervoor | Zelfde domeinen, bv. https://www.wtc-zonnebeke.be |
+| BASE\_URL | Adres in mails, links en Stripe-terugkeer | https://www.wtc-zonnebeke.be |
 | SITE\_NOINDEX | 1 = zoekmachines weren | 1 tijdens de test, 0 bij livegang |
 | CANONICAL\_HOST | Hoofddomein. Elk ander domein uit ALLOWED\_HOSTS krijgt een 301 naar dit domein, met hetzelfde pad (dus ook /index.php?id=900). De Stripe-webhook wordt nooit doorgestuurd. | Leeg tijdens de test, `www.wtc-zonnebeke.be` bij livegang |
 | AZURE\_TENANT\_ID | Microsoft 365-tenant | Entra admin center > Overview > Tenant ID |
@@ -159,8 +159,10 @@ Cloudflare-dashboard > *Zero Trust* > *Networks* > *Tunnels* > de bestaande tunn
 
 | Subdomain | Domain | Service |
 | --- | --- | --- |
-| www | wtczonnebeke.be | HTTP, wtc-website:8000 |
-| (leeg) | wtczonnebeke.be | HTTP, wtc-website:8000 |
+| www | wtc-zonnebeke.be | HTTP, wtc-website:8000 |
+| (leeg) | wtc-zonnebeke.be | HTTP, wtc-website:8000 |
+| www | wtczonnebeke.be | HTTP, wtc-website:8000 (oud domein: stuurt door, nodig tot het vervalt) |
+| (leeg) | wtczonnebeke.be | HTTP, wtc-website:8000 (idem) |
 | www | wtc-zonnebeke.be | HTTP, wtc-website:8000 (bij livegang) |
 | (leeg) | wtc-zonnebeke.be | HTTP, wtc-website:8000 (bij livegang) |
 
@@ -176,7 +178,7 @@ De naam **wtc-website** werkt enkel omdat cloudflared en de website in hetzelfde
 
 ### Optioneel: Cloudflare Access voor /admin
 
-*Zero Trust* > *Access* > *Applications* > *Add* > *Self-hosted*, domein www.wtczonnebeke.be, pad `admin`, login via Microsoft Entra ID, beleid: e-mail eindigt op het clubdomein. Dan ziet niemand buiten de club zelfs het aanmeldscherm. Doe dit **niet** voor /stripe/webhook/ (Stripe moet daar zonder login bij) en test daarna of de stock-app op de gsm nog werkt.
+*Zero Trust* > *Access* > *Applications* > *Add* > *Self-hosted*, domein www.wtc-zonnebeke.be, pad `admin`, login via Microsoft Entra ID, beleid: e-mail eindigt op het clubdomein. Dan ziet niemand buiten de club zelfs het aanmeldscherm. Doe dit **niet** voor /stripe/webhook/ (Stripe moet daar zonder login bij) en test daarna of de stock-app op de gsm nog werkt.
 
 ### Mail-DNS (bij livegang)
 
@@ -189,7 +191,7 @@ De website mailt via Microsoft 365 (Graph) vanaf het info@-adres, dus SPF, DKIM 
 | TXT \_dmarc (DMARC) | Begin met `v=DMARC1; p=none; rua=mailto:<adres>`, na een paar weken zonder problemen `p=quarantine` |
 | MX @ | Zoals Microsoft 365 aangeeft (\*.mail.protection.outlook.com) |
 
-Dit geldt voor **beide** domeinen zodra wtc-zonnebeke.be ook in Microsoft 365 staat (zie *Overzet van wtc-zonnebeke.be weg van webdata*). Voor wtczonnebeke.be ontbreken DKIM en DMARC nog (december 2026).
+Dit geldt voor **beide** domeinen zodra wtc-zonnebeke.be ook in Microsoft 365 staat (zie *Overzet van wtc-zonnebeke.be weg van webdata*). Stand 12 december 2026: voor wtc-zonnebeke.be staan SPF, DMARC (`p=none`) en de twee DKIM-CNAME's in Cloudflare; DKIM nog aanzetten in Defender zodra Microsoft de records ziet. wtczonnebeke.be wordt niet verlengd en krijgt geen DKIM/DMARC meer.
 
 ## Microsoft 365-tenant
 
@@ -199,7 +201,7 @@ Microsoft 365 doet twee dingen voor de website: **aanmelden** in de beheeromgevi
 
 1. entra.microsoft.com > *Identity* > *Applications* > *App registrations* > *New registration*.
 2. Naam `WTC Website`, *Accounts in this organizational directory only* (single tenant).
-3. Redirect URI: platform *Web*, `https://www.wtczonnebeke.be/admin/login/callback/`. Bij de livegang voeg je onder *Authentication* toe: `https://www.wtc-zonnebeke.be/admin/login/callback/` (en eventueel zonder www). Een ontbrekende redirect URI geeft fout AADSTS50011.
+3. Redirect URI: platform *Web*, `https://www.wtc-zonnebeke.be/admin/login/callback/` (de oude `https://www.wtczonnebeke.be/admin/login/callback/` mag blijven staan tot dat domein vervalt). Een ontbrekende redirect URI geeft fout AADSTS50011.
 4. Kopieer van *Overview*: **Application (client) ID** naar AZURE\_CLIENT\_ID en **Directory (tenant) ID** naar AZURE\_TENANT\_ID.
 5. *Certificates & secrets* > *New client secret*, looptijd 24 maanden. Kopieer de **Value** (niet de Secret ID) naar AZURE\_CLIENT\_SECRET. Zet een herinnering in je agenda een maand voor de vervaldatum: is het geheim verlopen, dan werken aanmelden en mails niet meer.
 
@@ -226,7 +228,7 @@ Het afzenderadres stel je in de beheeromgeving in: Instellingen > Integraties > 
 
 ### Ledengroep
 
-De website houdt een Microsoft 365-groep (bv. leden@wtczonnebeke.be) gelijk met de goedgekeurde Cyql-leden. Leden komen als gast in de tenant zonder uitnodigingsmail; enkel gasten worden toegevoegd of verwijderd. Een verwijderd lid blijft gast in de tenant, maar zit niet meer in de groep (opruimen kan in Entra > *Users*, filter *Guest*). Code: `apps/cyql/member_group.py`.
+De website houdt een Microsoft 365-groep (leden@wtc-zonnebeke.be) gelijk met de goedgekeurde Cyql-leden. Leden komen als gast in de tenant zonder uitnodigingsmail; enkel gasten worden toegevoegd of verwijderd. Een verwijderd lid blijft gast in de tenant, maar zit niet meer in de groep (opruimen kan in Entra > *Users*, filter *Guest*). Code: `apps/cyql/member_group.py`.
 
 Eenmalig instellen:
 
@@ -239,8 +241,8 @@ Eenmalig instellen:
 7. Welkomstmail ("You've joined the ... group") uitschakelen. Dat kan niet in het admin center, enkel in Exchange Online PowerShell, eenmalig per groep (geldt voor de groep, niet voor het domein):
    - Windows: startmenu, "PowerShell", rechtermuisknop, *Als administrator uitvoeren*.
    - `Install-Module ExchangeOnlineManagement` (eenmalig; melding over scripts: eerst `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser`).
-   - `Connect-ExchangeOnline -UserPrincipalName info@wtczonnebeke.be` (aanmeldvenster van Microsoft, globale beheerder).
-   - `Set-UnifiedGroup -Identity leden@wtczonnebeke.be -UnifiedGroupWelcomeMessageEnabled:$false`
+   - `Connect-ExchangeOnline -UserPrincipalName info@wtc-zonnebeke.be` (aanmeldvenster van Microsoft, globale beheerder).
+   - `Set-UnifiedGroup -Identity leden@wtc-zonnebeke.be -UnifiedGroupWelcomeMessageEnabled:$false`
 
 Testen zonder Cyql-budget, in de console van de container (Portainer > container > *Console* > `/bin/sh`):
 
@@ -254,8 +256,8 @@ De controle toont welke rechten Microsoft echt aan de app geeft. Staat een recht
 Los van de website kan het ook met `scripts/ledengroep_test.py` (enkel Python 3, geen extra pakketten). Het vraagt tenant-ID, client-ID en geheim (of leest AZURE\_TENANT\_ID, AZURE\_CLIENT\_ID en AZURE\_CLIENT\_SECRET), toont de rechten in het token, zoekt de groep op en toont de leden. Met `--test-adres iemand@voorbeeld.be --uitvoeren` voegt het één adres als gast toe aan de groep.
 
 ```
-python ledengroep_test.py leden@wtczonnebeke.be
-python ledengroep_test.py leden@wtczonnebeke.be --test-adres iemand@gmail.com --uitvoeren
+python ledengroep_test.py leden@wtc-zonnebeke.be
+python ledengroep_test.py leden@wtc-zonnebeke.be --test-adres iemand@gmail.com --uitvoeren
 ```
 
 Nieuws naar de ledengroep (vinkje *Synchroniseer nieuws*): na de Cyql-stappen leest de sync de nieuwste berichten (Cyql geeft enkel actieve berichten, de oudste eerst en zonder sorteeroptie; daarom pagina 1 plus de laatste twee pagina's van `news`, zelf gesorteerd: hooguit 3 kleine vragen). Nieuwe berichten (tabel `cyql_newsitem`) gaan via de gewone mailroute (Graph, Mail.Send, vanuit de afzender in de instellingen) naar het groepsadres. Eerste keer en berichten ouder dan 7 dagen: enkel onthouden. Toekomstige publicatiedatum: overslaan tot dan. Mislukt de mail, dan probeert de volgende sync opnieuw. Code: `apps/cyql/news.py`.
@@ -263,8 +265,8 @@ Nieuws naar de ledengroep (vinkje *Synchroniseer nieuws*): na de Cyql-stappen le
 Los testen met `scripts/nieuws_test.py` (enkel Python 3): leest de 5 nieuwste berichten uit Cyql (nieuwste eerst) (vraagt CYQL\_API\_KEY), toont hoe de mail eruit ziet en verstuurt hem pas met `--verstuur` (vraagt dan de Azure-gegevens en de afzender).
 
 ```
-python nieuws_test.py leden@wtczonnebeke.be                       # tonen, niets versturen
-python nieuws_test.py leden@wtczonnebeke.be --bericht 1 --afzender info@wtczonnebeke.be --verstuur
+python nieuws_test.py leden@wtc-zonnebeke.be                      # tonen, niets versturen
+python nieuws_test.py leden@wtc-zonnebeke.be --bericht 1 --afzender info@wtc-zonnebeke.be --verstuur
 ```
 
 Beveiligingen: de groep wordt enkel bijgewerkt met een ledenlijst die bij dezelfde sync gelukt is; een lege lijst verwijdert niemand en meer dan de helft in één keer evenmin. In de beheerpagina stopt het toevoegen na 30 seconden (Gunicorn-limiet), 's nachts is er geen limiet. Foutmelding 403 in het verslag betekent dat een recht of de admin consent ontbreekt; het verslag zegt bij welke stap (groep opzoeken, groepsleden lezen, gast aanmaken, toevoegen). Leden van wie de app het adres niet kan lezen, worden nooit uit de groep gehaald. GroupMember.ReadWrite.All geldt technisch voor alle groepen van de tenant; Microsoft laat geen beperking tot één groep toe. De website raakt enkel de ingestelde groep aan, en daarin enkel gasten.
@@ -305,7 +307,7 @@ Test en live zijn twee aparte werelden met elk hun eigen sleutels **en** hun eig
 De webhook vertelt de website dat er betaald is. Zonder werkende webhook blijft een bestelling op *Aan het afrekenen* staan.
 
 1. *Ontwikkelaars* > *Webhooks* > *Eindpunt toevoegen* (in nieuwere versies *Workbench* > *Webhooks* > *Create an event destination*).
-2. URL: `https://www.wtczonnebeke.be/stripe/webhook/`. **De slash op het einde is verplicht**; zonder krijgt Stripe een 301 en faalt elke levering. Na de livegang: het nieuwe domein.
+2. URL: `https://www.wtc-zonnebeke.be/stripe/webhook/`. **De slash op het einde is verplicht**; zonder krijgt Stripe een 301 en faalt elke levering.
 3. Payload-stijl: **snapshot**.
 4. Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`.
 5. Kopieer het **ondertekeningsgeheim** (whsec\_...) naar STRIPE\_WEBHOOK\_SECRET en update de stack.
@@ -514,6 +516,8 @@ Vraag de wijziging aan Claude in het project, met de afspraken uit CLAUDE.md in 
 
 ## Overzet van wtc-zonnebeke.be weg van webdata
 
+**Stand 12 december 2026:** stap 1 tot 6 zijn gedaan. Nameservers bij Cloudflare (8/12), de website draait op www.wtc-zonnebeke.be (12/12), mail zit in Microsoft 365, de oude mailbox in DirectAdmin is weg. Nog open: DKIM aanzetten in Defender en stap 7 (hosting opzeggen, domeinregistratie houden). De tabel hieronder is de beginsituatie.
+
 De oude website draait bij webdata (DirectAdmin, server 85.10.131.195). De nieuwe website blijft op de Pi. Stand op 5 december 2026 (publieke DNS):
 
 | Naam | Nu | Wat ermee gebeurt |
@@ -569,7 +573,7 @@ Pas als stap 4 tot 6 minstens twee weken zonder problemen draaien en er geen mai
 
 ## Livegang-checklist (wtc-zonnebeke.be)
 
-Voorbereiding vanaf 1 december 2026, live op 1 januari 2027.
+Voorbereiding vanaf 1 december 2026. De site ging vervroegd live op 12 december 2026; de lijst blijft als controle voor een herinstallatie.
 
 ### Voorbereiding (december)
 
