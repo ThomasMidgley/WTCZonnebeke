@@ -1,45 +1,48 @@
 """
-Maakt een back-up van de database en de geüploade bestanden in BACKUP_DIR.
+Maakt een back-up van de website: één zip met de database en de map media.
 
-Gebruik: python manage.py backup_db
-Oude back-ups (ouder dan BACKUP_KEEP_DAYS) worden opgeruimd.
+De zip komt in BACKUP_DIR op de Pi en gaat daarna naar SharePoint, als dat ingesteld is bij
+Instellingen > Integraties. Oude back-ups worden opgeruimd (zie apps/core/backup.py).
+
+Gebruik:
+    python manage.py backup_db             nu een back-up maken (ook naar SharePoint)
+    python manage.py backup_db --lokaal    enkel op de Pi, niet uploaden
+    python manage.py backup_db --controle  enkel de verbinding met SharePoint testen
 """
 
-import sqlite3
-import tarfile
-import time
-from datetime import datetime
+from django.core.management.base import BaseCommand, CommandError
 
-from django.conf import settings
-from django.core.management.base import BaseCommand
-from django.db import connection
+from apps.core.backup import DAILY, MONTHLY, BackupError, run_backup, sharepoint_from_settings
 
 
 class Command(BaseCommand):
-    help = "Back-up van de SQLite-database en de map media."
+    help = "Back-up van de database en de map media, naar de Pi en SharePoint."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--lokaal", action="store_true", help="Niet naar SharePoint uploaden.")
+        parser.add_argument("--controle", action="store_true", help="Enkel de SharePoint-koppeling testen.")
 
     def handle(self, *args, **options):
-        backup_dir = settings.BACKUP_DIR
-        backup_dir.mkdir(parents=True, exist_ok=True)
-        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        if options["controle"]:
+            return self.check_sharepoint()
+        run = run_backup(upload=not options["lokaal"])
+        if not run.ok:
+            raise CommandError(f"Back-up mislukt: {run.message}")
+        self.stdout.write(self.style.SUCCESS(f"Back-up gemaakt: {run.file_name} ({run.message})"))
 
-        # De online-back-up-API van SQLite maakt een consistente kopie, ook terwijl de site draait.
-        db_target = backup_dir / f"db-{stamp}.sqlite3"
-        source = sqlite3.connect(connection.settings_dict["NAME"])
-        target = sqlite3.connect(db_target)
-        with target:
-            source.backup(target)
-        source.close()
-        target.close()
-
-        media_target = backup_dir / f"media-{stamp}.tar.gz"
-        if settings.MEDIA_ROOT.exists():
-            with tarfile.open(media_target, "w:gz") as archive:
-                archive.add(settings.MEDIA_ROOT, arcname="media")
-
-        cutoff = time.time() - settings.BACKUP_KEEP_DAYS * 86400
-        for old in backup_dir.glob("*-*"):
-            if old.stat().st_mtime < cutoff:
-                old.unlink()
-
-        self.stdout.write(self.style.SUCCESS(f"Back-up gemaakt: {db_target.name}"))
+    def check_sharepoint(self):
+        try:
+            sharepoint = sharepoint_from_settings()
+            if sharepoint is None:
+                raise CommandError("Geen SharePoint-site ingesteld bij Instellingen > Integraties.")
+            sharepoint.ensure_folder(DAILY)
+            sharepoint.ensure_folder(MONTHLY)
+            daily, monthly = sharepoint.list(DAILY), sharepoint.list(MONTHLY)
+        except BackupError as error:
+            raise CommandError(str(error)) from error
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"SharePoint OK: map {sharepoint.folder} bereikbaar, "
+                f"{len(daily)} dagelijkse en {len(monthly)} maandelijkse back-up(s)."
+            )
+        )

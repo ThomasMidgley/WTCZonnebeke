@@ -211,6 +211,9 @@ TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY", "").strip()
 
 BACKUP_DIR = Path(os.environ.get("BACKUP_DIR", DATA_DIR / "backups"))
 BACKUP_KEEP_DAYS = int(os.environ.get("BACKUP_KEEP_DAYS", "30"))
+# In SharePoint (Instellingen > Integraties): zoveel dagelijkse en maandelijkse back-ups blijven staan.
+BACKUP_KEEP_DAILY = int(os.environ.get("BACKUP_KEEP_DAILY", "30"))
+BACKUP_KEEP_MONTHLY = int(os.environ.get("BACKUP_KEEP_MONTHLY", "12"))
 
 LOGGING = {
     "version": 1,

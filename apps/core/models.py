@@ -312,6 +312,23 @@ class Integraties(BaseGenericSetting):
         "afzender bevestigingsmails", default="info@wtc-zonnebeke.be", help_text="Mailbox in dezelfde tenant."
     )
     stripe_publishable_key = models.CharField("Stripe publishable key", max_length=255, blank=True)
+    backup_site_url = models.URLField(
+        "SharePoint-site",
+        blank=True,
+        help_text="Adres van de site, bv. https://naam.sharepoint.com/sites/Bestuur. Leeg = back-up enkel op de Pi.",
+    )
+    backup_library = models.CharField(
+        "documentbibliotheek",
+        max_length=120,
+        blank=True,
+        help_text="Naam van de bibliotheek op die site. Leeg = de standaardbibliotheek (Documenten).",
+    )
+    backup_folder = models.CharField(
+        "map",
+        max_length=200,
+        default="Website-backups",
+        help_text="Map in de bibliotheek. Daarin komen de submappen dagelijks en maandelijks.",
+    )
 
     panels = [
         HelpPanel(
@@ -325,6 +342,19 @@ class Integraties(BaseGenericSetting):
             heading="Microsoft 365 (aanmelden en e-mail)",
         ),
         MultiFieldPanel([FieldPanel("stripe_publishable_key")], heading="Stripe"),
+        MultiFieldPanel(
+            [
+                HelpPanel(
+                    content="<p>Elke nacht gaat een zip met de database en alle opgeladen bestanden naar deze "
+                    "SharePoint-map. De app-registratie heeft daarvoor het recht <code>Sites.Selected</code> nodig, "
+                    "met schrijfrecht op deze ene site. Resultaat: Instellingen &gt; Back-ups.</p>"
+                ),
+                FieldPanel("backup_site_url"),
+                FieldPanel("backup_library"),
+                FieldPanel("backup_folder"),
+            ],
+            heading="Back-up naar SharePoint",
+        ),
     ]
 
     class Meta:
@@ -418,6 +448,30 @@ class QrInfo(BaseGenericSetting):
 
     class Meta:
         verbose_name = "QR-info pijltjes"
+
+
+class BackupRun(models.Model):
+    """Eén nachtelijke back-up, zodat de beheerder ziet of ze gelukt is."""
+
+    started_at = models.DateTimeField("gestart", auto_now_add=True)
+    finished_at = models.DateTimeField("klaar", null=True, blank=True)
+    ok = models.BooleanField("gelukt", default=False)
+    uploaded = models.BooleanField("in SharePoint", default=False)
+    file_name = models.CharField("bestand", max_length=100, blank=True)
+    size = models.BigIntegerField("grootte (bytes)", null=True, blank=True)
+    message = models.TextField("verslag", blank=True)
+
+    class Meta:
+        ordering = ["-started_at"]
+        verbose_name = "back-up"
+        verbose_name_plural = "back-ups"
+
+    def __str__(self):
+        return f"{self.started_at:%d/%m/%Y %H:%M} ({'gelukt' if self.ok else 'mislukt'})"
+
+    @property
+    def size_mb(self):
+        return f"{self.size / 1_000_000:.1f} MB" if self.size else ""
 
 
 class Sponsor(models.Model):
