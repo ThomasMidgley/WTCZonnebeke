@@ -33,7 +33,7 @@ wtc-website ──> Microsoft 365 (aanmelden beheer + mail versturen via Graph)
 
 1. `migrate`: de database wordt bijgewerkt naar de nieuwste versie.
 2. `seed_site`: op een lege database maakt het de startinhoud aan (pagina's, instellingen, webshop, lidgeld). Op een bestaande site past het niets aan: wat beheerders verwijderden, hernoemden of leegmaakten, komt niet terug. Enkel ontbrekende doorverwijzingen van de oude website worden opnieuw gezet.
-3. Een lus die elke nacht om BACKUP\_TIME (02:30) `backup_db` draait.
+3. Een lus die elke nacht om BACKUP\_TIME (02:30) `backup_db` draait (zip naar /data/backups en SharePoint).
 4. `run_scheduler`: de Cyql-sync op het uur uit Cyql > Instellingen, en het opruimen van onbetaalde bestellingen.
 5. Gunicorn op poort 8000. De healthcheck vraagt elke minuut /gezond/ op.
 
@@ -131,6 +131,7 @@ Geen enkele waarde hieronder hoort in Git, in de chat of in een document. Bewaar
 | TURNSTILE\_SITE\_KEY, TURNSTILE\_SECRET\_KEY | Optionele botcontrole op contactformulier en formulieren (beide nodig) | Cloudflare > Turnstile (zie verder) |
 | TUNNEL\_NETWORK | Naam van het Docker-netwerk van cloudflared | Standaard tunnel |
 | BACKUP\_TIME | Uur van de nachtelijke back-up | Standaard 02:30 |
+| BACKUP\_KEEP\_DAYS, BACKUP\_KEEP\_DAILY, BACKUP\_KEEP\_MONTHLY | Hoeveel back-ups bewaard blijven: dagen op de Pi, dagelijkse en maandelijkse in SharePoint | Standaard 30, 30 en 12; niet invullen |
 | GUNICORN\_WORKERS | Aantal processen | Standaard 2; meer is niet nodig op een Pi |
 | IMAGE\_TAG | Welke versie draait | Standaard main |
 
@@ -142,7 +143,10 @@ Portainer > *Containers* > wtc-website > *Console* > Connect (/bin/sh):
 
 | Commando | Wat |
 | --- | --- |
-| `python manage.py backup_db` | Nu een back-up maken |
+| `python manage.py backup_db` | Nu een back-up maken (ook naar SharePoint) |
+| `python manage.py backup_db --controle` | Enkel de verbinding met SharePoint testen |
+| `python manage.py restore_backup --lijst` | Beschikbare back-ups tonen (Pi en SharePoint) |
+| `python manage.py restore_backup <zip>` | Back-up terugzetten (zie Back-up, herstel) |
 | `python manage.py cyql_sync` | Nu Cyql synchroniseren |
 | `python manage.py createsuperuser` | Noodgebruiker (enkel met ALLOW\_PASSWORD\_LOGIN=1) |
 | `python manage.py seed_site` | Startinhoud op een lege database; op een bestaande site enkel ontbrekende doorverwijzingen |
@@ -215,6 +219,7 @@ Microsoft 365 doet twee dingen voor de website: **aanmelden** in de beheeromgevi
 | User.Read.All | Application | De e-mailadressen van de leden in de ledengroep lezen |
 | User.Invite.All | Application | Leden als gast in de tenant zetten voor de ledengroep (zonder uitnodigingsmail) |
 | GroupMember.ReadWrite.All | Application | Leden toevoegen aan en verwijderen uit de ledengroep |
+| Sites.Selected | Application | Nachtelijke back-up naar één SharePoint-site (schrijfrecht apart geven, zie Back-up) |
 
 Klik na het toevoegen op **Grant admin consent**. Zonder beperking mag de app met Mail.Send als **elke** mailbox mailen. Beperk dat tot het info@-adres via Exchange Online PowerShell:
 
@@ -429,36 +434,65 @@ Alles wat niet in Git staat, zit op twee plaatsen:
 | --- | --- | --- |
 | Database (pagina's, instellingen, bestellingen, formulieren, leden uit Cyql) | /data/db.sqlite3 in volume wtc-data | Nachtelijke back-up |
 | Foto's en pdf's die beheerders opladen | /data/media | Nachtelijke back-up |
+| Back-ups | /data/backups op de Pi en de SharePoint-map | Automatisch |
 | Geheimen (omgevingsvariabelen) | Portainer-stack | **Jouw wachtwoordkluis**: noteer er elke waarde |
 
 ### Automatische back-up
 
-Elke nacht om 02:30 maakt de container in /data/backups:
+Elke nacht om BACKUP\_TIME (02:30) maakt de container één zip `wtc-backup-JJJJMMDD-UUMMSS.zip` met:
 
-- `db-JJJJMMDD-UUMMSS.sqlite3`: een consistente kopie van de database, ook terwijl de site draait.
-- `media-JJJJMMDD-UUMMSS.tar.gz`: alle opgeladen bestanden.
+- `db.sqlite3`: een consistente kopie van de database (back-up-API van SQLite), ook terwijl de site draait.
+- `media/`: alle opgeladen foto's, logo's en pdf's.
 
-Back-ups ouder dan 30 dagen worden opgeruimd. Die back-ups staan wel op **dezelfde Pi**: neem het volume mee in de back-up van de Pi of kopieer /data/backups geregeld naar een andere plek (NAS, OneDrive). Op de Pi vind je het volume onder `/var/lib/docker/volumes/<stacknaam>_wtc-data/_data/` (controleer de naam met `docker volume ls`).
+De zip komt eerst in /data/backups op de Pi (bewaard 30 dagen, BACKUP\_KEEP\_DAYS) en gaat daarna via Microsoft Graph naar SharePoint, in de map die bij **Instellingen > Integraties > Back-up naar SharePoint** staat:
 
-Een back-up op aanvraag, bv. voor een grote update: console > `python manage.py backup_db`.
+| Submap | Wat | Bewaard |
+| --- | --- | --- |
+| `dagelijks/` | Elke nachtelijke back-up | De 30 nieuwste (BACKUP\_KEEP\_DAILY) |
+| `maandelijks/` | De eerste back-up van elke maand | De 12 nieuwste (BACKUP\_KEEP\_MONTHLY) |
+
+Oudere zips worden verwijderd (ze staan daarna nog 93 dagen in de prullenbak van de site). Andere bestanden in die mappen blijven ongemoeid. Elke back-up komt in **Instellingen > Back-ups** met het resultaat; mislukt ze, dan krijgt het afzenderadres (info@) een mail "Back-up website mislukt". Is er geen SharePoint-site ingevuld, dan blijft de back-up enkel op de Pi.
+
+Een back-up op aanvraag, bv. voor een grote update: console > `python manage.py backup_db` (`--lokaal` = niet uploaden).
+
+### SharePoint-back-up instellen (eenmalig)
+
+De app-registratie **WTC Website** krijgt schrijfrecht op **één** SharePoint-site, niet op alle sites (Sites.Selected).
+
+1. Kies of maak een site, bv. een teamsite *Bestuur*, en noteer het adres: `https://<tenant>.sharepoint.com/sites/<site>`. Maak er eventueel een eigen bibliotheek in (bv. *Website-backups*) zodat gewone leden van de site er niet aan zitten.
+2. Entra > *App registrations* > WTC Website > *API permissions* > *Add a permission* > *Microsoft Graph* > **Application permissions** > `Sites.Selected` > *Add*. Dan **Grant admin consent**.
+3. Schrijfrecht op die ene site geven. Dat kan niet in Entra zelf; het eenvoudigst met Graph Explorer (developer.microsoft.com/graph/graph-explorer), aangemeld als globale beheerder:
+    1. Site-ID opzoeken: `GET https://graph.microsoft.com/v1.0/sites/<tenant>.sharepoint.com:/sites/<site>` (Graph Explorer vraagt eenmalig toestemming voor *Sites.FullControl.All* via *Modify permissions*: toestaan). Kopieer de `id` uit het antwoord.
+    2. `POST https://graph.microsoft.com/v1.0/sites/<site-id>/permissions` met als body:
+
+```
+{
+  "roles": ["write"],
+  "grantedToIdentities": [
+    { "application": { "id": "<client-id van WTC Website>", "displayName": "WTC Website" } }
+  ]
+}
+```
+
+    Antwoord 201 = in orde. Alternatief in PowerShell: `Grant-PnPAzureADAppSitePermission -AppId <client-id> -DisplayName "WTC Website" -Site <site-adres> -Permissions Write`.
+4. Beheeromgeving > **Instellingen > Integraties** > *Back-up naar SharePoint*: vul het site-adres in, de bibliotheek (leeg = *Documenten*) en de map (standaard *Website-backups*). Opslaan.
+5. Testen: Portainer-console > `python manage.py backup_db --controle` (maakt de mappen en zegt "SharePoint OK"), daarna `python manage.py backup_db`. Kijk in SharePoint en bij Instellingen > Back-ups.
+
+Fout 403 of 401 bij de controle: stap 2 (consent) of stap 3 (schrijfrecht op de site) ontbreekt. "Bibliotheek niet gevonden": de melding noemt de bibliotheken die er wel zijn.
 
 ### Een back-up terugzetten
 
-1. Portainer > container wtc-website > **Stop**.
-2. Op de Pi (ssh), in de map van het volume:
+Alles gebeurt in de console van de container; je hoeft niets naar de Pi te kopiëren.
 
-```
-cd /var/lib/docker/volumes/<stacknaam>_wtc-data/_data
-cp db.sqlite3 db.sqlite3.voor-herstel
-cp backups/db-<datum>.sqlite3 db.sqlite3
-rm -f db.sqlite3-wal db.sqlite3-shm
-tar -xzf backups/media-<datum>.tar.gz   # enkel als ook foto's terug moeten
-chown -R 1000:1000 .
-```
-
-3. Container **Start**. Kijk in de logs of `migrate` en `seed_site` zonder fouten lopen.
+1. Portainer > container wtc-website > *Console* > Connect (/bin/sh).
+2. `python manage.py restore_backup --lijst` toont de back-ups op de Pi en in SharePoint.
+3. `python manage.py restore_backup wtc-backup-<datum>.zip` zet de database én de map media terug. Staat de zip niet op de Pi, dan haalt het commando ze uit SharePoint. Typ `ja` om te bevestigen. Enkel de database: voeg `--zonder-media` toe.
+4. Vóór het terugzetten bewaart het commando de huidige toestand als nieuwe zip in /data/backups, zodat je kan terugkeren.
+5. Portainer > container > **Restart**. Kijk in de logs of `migrate` en `seed_site` zonder fouten lopen.
 
 Bestellingen en betalingen die na het tijdstip van de back-up binnenkwamen, zijn dan weg uit de website (maar staan nog in Stripe).
+
+Zonder werkende container (nieuwe Pi): download de zip uit SharePoint, pak ze uit en zet op de Pi in de map van het volume (`/var/lib/docker/volumes/<stacknaam>_wtc-data/_data/`, container gestopt) `db.sqlite3` en de map `media` in de plaats van de bestaande; verwijder `db.sqlite3-wal` en `db.sqlite3-shm` en doe `chown -R 1000:1000 .`.
 
 ### Alles opnieuw opzetten (nieuwe Pi of na een crash)
 
@@ -467,7 +501,7 @@ Volgorde, met verwijzing naar de hoofdstukken hierboven:
 1. **Pi**: Raspberry Pi OS 64-bit, Docker en Portainer installeren.
 2. **cloudflared**: tunnel-container opnieuw starten met het tunneltoken (Cloudflare > Zero Trust > Tunnels > de tunnel > *Configure* toont het installatiecommando met token), in het Docker-netwerk `tunnel` (`docker network create tunnel` als het nog niet bestaat).
 3. **Stack** aanmaken in Portainer met alle omgevingsvariabelen uit je kluis (hoofdstuk Raspberry Pi). Gebruik dezelfde SECRET\_KEY als vroeger, anders is iedereen afgemeld (geen ramp).
-4. Eerste start maakt een lege site met startinhoud. **Stop** de container meteen en zet de laatste back-up terug (zie hierboven), dan weer starten.
+4. Eerste start maakt een lege site met startinhoud. Vul Instellingen > Integraties > Back-up naar SharePoint in en zet met `restore_backup` de laatste back-up terug (zie hierboven), of gebruik de werkwijze zonder werkende container.
 5. **Cloudflare**: public hostnames controleren (hoofdstuk Cloudflare). Werkt de site, dan is DNS in orde.
 6. **Microsoft 365**: aanmelden testen op /admin/. Is het client secret ondertussen verlopen, maak een nieuw en update de stack.
 7. **Stripe**: webhook-eindpunt ongewijzigd laten als het domein hetzelfde blijft; controleer bij *Gebeurtenissen* of leveringen weer 200 geven. Mislukte leveringen kun je daar opnieuw versturen.
@@ -613,7 +647,7 @@ Voorbereiding vanaf 1 december 2026. De site ging vervroegd live op 12 december 
 
 - [ ] Stripe-webhook: alle leveringen 200
 - [ ] Cyql-verslagen: elke nacht geslaagd, budget in orde
-- [ ] Back-ups aanwezig in /data/backups en gekopieerd buiten de Pi
+- [ ] Back-ups aanwezig in /data/backups en in de SharePoint-map (Instellingen > Back-ups)
 - [ ] DMARC van p=none naar p=quarantine als de rapporten in orde zijn
 - [ ] Testsleutels van Stripe en de test-webhook verwijderen
 - [ ] Mail van wtc-zonnebeke.be naar Microsoft 365 (stap 6), daarna webdata opzeggen (stap 7)

@@ -46,8 +46,7 @@ Openbare website van wielertoeristenclub WTC Zonnebeke vzw, met een beheeromgevi
 5. Wil je automatisch bijwerken bij een nieuwe versie: zet in de stack *GitOps updates* of een *webhook* aan.
 
 Alle gegevens (database, foto's, back-ups) staan in het volume `wtc-data` (`/data` in de container).
-Elke nacht om 02.30 uur komt er een back-up in `/data/backups`; back-ups ouder dan 30 dagen worden opgeruimd.
-Neem dat volume mee in de back-up van de Pi. (Kopie naar OneDrive volgt in een latere fase.)
+Elke nacht om 02.30 uur komt er een back-up (één zip met database en media) in `/data/backups` en, als ingesteld bij Instellingen > Integraties, in een SharePoint-map (30 dagelijkse en 12 maandelijkse). Terugzetten: `python manage.py restore_backup --lijst`, zie `docs/technische-referentie.md`.
 
 ### 3. Cloudflare Tunnel
 

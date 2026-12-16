@@ -92,6 +92,7 @@ Alles wat op meerdere pagina's terugkomt (adres, kleuren, sponsors) stel je éé
 | QR-info | De pagina achter de QR-codes op de pijltjes: titel, evenement, datum, verantwoordelijke en gsm-nummers. **Zet hier voor elke tocht de juiste datum.** |
 | Sponsors | Naam, logo, website, hoofdsponsor ja/nee en volgorde. Hoofdsponsors staan op de home. |
 | Integraties | Technische gegevens; enkel aanpassen in overleg met de penningmeester. |
+| Back-ups | Overzicht van de nachtelijke back-ups: datum, gelukt of niet, in SharePoint ja/nee, grootte. Elke nacht gaat een kopie van de website (database en alle opgeladen bestanden) naar de SharePoint-map die bij Integraties > *Back-up naar SharePoint* staat. Daar kies je zelf de site, de bibliotheek en de map. Staat er een rode "nee" bij *gelukt*, verwittig dan de technisch verantwoordelijke (het info@-adres krijgt dan ook een mail). |
 
 Een nieuwe beheerder of stockbeheerder toevoegen:
 
