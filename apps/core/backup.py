@@ -52,13 +52,17 @@ def make_archive(target_dir, db_path, media_root, moment=None):
     partial = target.with_suffix(".zip.deel")
     with tempfile.TemporaryDirectory(dir=target_dir) as tmp:
         db_copy = Path(tmp) / "db.sqlite3"
-        source = sqlite3.connect(db_path)
+        # db_path mag ook een open sqlite3-verbinding zijn (die van Django): dan geen tweede verbinding,
+        # die in de tests op een vergrendelde database in het geheugen zou blijven wachten.
+        own = not isinstance(db_path, sqlite3.Connection)
+        source = sqlite3.connect(db_path) if own else db_path
         copy = sqlite3.connect(db_copy)
         try:
             with copy:
                 source.backup(copy)
         finally:
-            source.close()
+            if own:
+                source.close()
             copy.close()
         with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED, allowZip64=True) as archive:
             archive.write(db_copy, "db.sqlite3")
@@ -340,7 +344,8 @@ def run_backup(upload=True):
     run = BackupRun.objects.create()
     messages = []
     try:
-        archive = make_archive(settings.BACKUP_DIR, connection.settings_dict["NAME"], settings.MEDIA_ROOT)
+        connection.ensure_connection()
+        archive = make_archive(settings.BACKUP_DIR, connection.connection, settings.MEDIA_ROOT)
         run.file_name = archive.name
         run.size = archive.stat().st_size
         messages.append(f"zip gemaakt ({run.size / 1_000_000:.1f} MB)")

@@ -8,7 +8,7 @@ from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings
 
 from apps.core import backup
 from apps.core.models import BackupRun, Integraties
@@ -213,7 +213,9 @@ class SharePointTests(TestCase):
             sp.drive_id
 
 
-class RunBackupTests(TestCase):
+class RunBackupTests(TransactionTestCase):
+    # Geen open transactie rond de test: de back-up leest de database zoals in productie.
+
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.override = override_settings(BACKUP_DIR=self.tmp / "backups", MEDIA_ROOT=self.tmp / "media")
