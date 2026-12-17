@@ -256,6 +256,8 @@ python manage.py ledengroep              # controle: rechten in het token, groep
 python manage.py ledengroep --uitvoeren  # de groep echt bijwerken met de ledenlijst die al in de database staat
 ```
 
+Waarom ontbreekt een lid? De controle (en het verslag van elke sync) meldt: de testmodus (*Enkel deze adressen (test)* niet leeg), leden zonder e-mailadres in Cyql, adressen die meerdere leden delen, en per mislukte toevoeging de foutmelding van Microsoft. Enkel leden met status *APPROVED* in Cyql tellen mee. De groep wordt ook gevonden via een oud adres (alias, bv. na de domeinwissel); dan staat er een melding om het adres in de instellingen aan te passen. Adressen van tenant-gebruikers (ook aliassen op het oude domein, via `proxyAddresses`) gelden als aanwezig; een lid met een tenant-adres dat nog niet in de groep zit, wordt als bestaande gebruiker toegevoegd in plaats van als gast.
+
 De controle toont welke rechten Microsoft echt aan de app geeft. Staat een recht in Entra maar niet in het token, dan is het meestal als *Delegated* in plaats van *Application* toegevoegd, of ontbreekt de admin consent nog.
 
 Los van de website kan het ook met `scripts/ledengroep_test.py` (enkel Python 3, geen extra pakketten). Het vraagt tenant-ID, client-ID en geheim (of leest AZURE\_TENANT\_ID, AZURE\_CLIENT\_ID en AZURE\_CLIENT\_SECRET), toont de rechten in het token, zoekt de groep op en toont de leden. Met `--test-adres iemand@voorbeeld.be --uitvoeren` voegt het één adres als gast toe aan de groep.
