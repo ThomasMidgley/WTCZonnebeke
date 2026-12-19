@@ -408,20 +408,27 @@ class AdminTests(TestCase):
 class FakeGraph:
     """Doet alsof het Microsoft Graph is: een groep met leden en een lijst gasten."""
 
-    def __init__(self, members):
+    def __init__(self, members, group_mail="leden@club.test", tenant_users=None):
         self.members = list(members)
         self.calls = []
+        self.group_mail = group_mail
+        self.tenant_users = tenant_users or {}
 
-    def get_all(self, url, params=None, action=None):
+    def get_all(self, url, params=None, action=None, advanced=False):
         if url == "/groups":
-            return [{"id": "g1"}]
+            wanted = params["$filter"]
+            if f"'{self.group_mail}'" in wanted or f"'smtp:{self.group_mail}'" in wanted or "proxyAddresses" in wanted:
+                return [{"id": "g1", "mail": self.group_mail}]
+            return []
+        if url == "/users":
+            return [{"id": user_id} for email, user_id in self.tenant_users.items() if f"'{email}'" in params["$filter"]]
         return list(self.members)
 
     def request(self, method, url, **kwargs):
         self.calls.append((method, url))
         if url == "/invitations":
             email = kwargs["json"]["invitedUserEmailAddress"]
-            if email.endswith("@fout.test"):
+            if email.endswith("@fout.test") or email in self.tenant_users:
                 return fake_response({"error": {"code": "BadRequest", "message": "nee"}}, status=400)
             self.invited = getattr(self, "invited", []) + [email]
             return fake_response({"invitedUser": {"id": f"id-{email}"}})
@@ -499,13 +506,69 @@ class MemberGroupTests(TestCase):
         graph = FakeGraph([])
         summary = sync_member_group(graph=graph)
         self.assertEqual(len(graph.invited), 4)
-        self.assertIn("niet gelukt voor f@fout.test", summary)
+        self.assertIn("niet gelukt voor 1: f@fout.test (gast aanmaken mislukt (400) BadRequest: nee)", summary)
 
     def test_deadline_postpones_the_rest(self):
         from .member_group import sync_member_group
 
         summary = sync_member_group(graph=FakeGraph([]), deadline=0.000001)
         self.assertIn("4 volgen bij de volgende sync", summary)
+
+    def test_board_alias_on_old_domain_counts_as_present(self):
+        from .member_group import sync_member_group
+
+        Member.objects.create(
+            cyql_id="00000000-0000-0000-0000-000000000009", first_name="Xavier", last_name="C",
+            email="xavier@oud.test", status="APPROVED",
+        )
+        board = {"id": "b1", "mail": "xavier@club.test", "userType": "Member",
+                 "proxyAddresses": ["SMTP:xavier@club.test", "smtp:xavier@oud.test"]}
+        graph = FakeGraph([board, *(guest(m) for m in ["an@example.com", "bert@example.com", "cas@example.com"])])
+        summary = sync_member_group(graph=graph)
+        self.assertEqual(graph.invited, ["dirk@example.com"])
+        self.assertNotIn("niet gelukt", summary)
+
+    def test_tenant_address_is_added_as_existing_user(self):
+        from .member_group import sync_member_group
+
+        Member.objects.exclude(email="an@example.com").delete()
+        Member.objects.create(
+            cyql_id="00000000-0000-0000-0000-000000000009", first_name="Evy", last_name="S",
+            email="evy@club.test", status="APPROVED",
+        )
+        graph = FakeGraph([guest("an@example.com")], tenant_users={"evy@club.test": "u-evy"})
+        summary = sync_member_group(graph=graph)
+        self.assertIn(("POST", "/groups/g1/members/$ref"), graph.calls)
+        self.assertIn("1 toegevoegd", summary)
+        self.assertNotIn("niet gelukt", summary)
+
+    def test_group_found_via_old_address_gives_warning(self):
+        from .member_group import sync_member_group
+
+        settings = CyqlApp.load()
+        settings.member_group = "leden@oud.test"
+        settings.save()
+        summary = sync_member_group(graph=FakeGraph([], group_mail="leden@club.test"), dry_run=True)
+        self.assertIn("het primaire adres van de groep is nu leden@club.test", summary)
+
+    def test_reports_members_without_or_with_shared_address_and_test_mode(self):
+        from .member_group import sync_member_group
+
+        Member.objects.create(
+            cyql_id="00000000-0000-0000-0000-000000000008", first_name="Geen", last_name="Mail", email="",
+            status="APPROVED",
+        )
+        Member.objects.create(
+            cyql_id="00000000-0000-0000-0000-000000000009", first_name="Anna", last_name="X",
+            email="an@example.com", status="APPROVED",
+        )
+        summary = sync_member_group(graph=FakeGraph([]), dry_run=True)
+        self.assertIn("1 leden zonder e-mailadres in Cyql: Geen Mail", summary)
+        self.assertIn("an@example.com (Anna X en an@ X)", summary)
+        settings = CyqlApp.load()
+        settings.member_group_test = "t@example.com"
+        settings.save()
+        self.assertIn("TESTMODUS", sync_member_group(graph=FakeGraph([]), dry_run=True))
 
     def test_run_sync_skips_group_when_member_step_fails(self):
         client = mock.Mock(remaining=100)
@@ -532,7 +595,8 @@ class MemberGroupCommandTests(TestCase):
             call_command("ledengroep", stdout=out, stderr=err)
         self.assertIn("Rechten in het token: User.Invite.All", out.getvalue())
         self.assertIn("Ontbreekt in het token: GroupMember.Read.All", err.getvalue())
-        self.assertIn("zou toevoegen: nieuw@example.com; zou verwijderen: oud@example.com", out.getvalue())
+        self.assertIn("zou toevoegen: nieuw@example.com\n  - zou verwijderen: oud@example.com", out.getvalue())
+        self.assertIn("TESTMODUS", out.getvalue())
         self.assertEqual(graph.calls, [])  # niets gewijzigd
 
 

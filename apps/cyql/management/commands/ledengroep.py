@@ -43,11 +43,13 @@ class Command(BaseCommand):
 
         graph = Graph()
         try:
-            group_id = find_group(graph, settings.member_group)
-            self.stdout.write(self.style.SUCCESS(f"Groep gevonden: {group_id}"))
+            group_id, group_mail = find_group(graph, settings.member_group)
+            self.stdout.write(self.style.SUCCESS(f"Groep gevonden: {group_id} ({group_mail})"))
             result = sync_member_group(graph=graph, dry_run=not options["uitvoeren"])
         except MemberGroupError as exc:
             self.stderr.write(f"Mislukt: {exc}")
             raise SystemExit(1)
         label = "Bijgewerkt" if options["uitvoeren"] else "Proef (niets gewijzigd)"
-        self.stdout.write(self.style.SUCCESS(f"{label}: {result}"))
+        self.stdout.write(self.style.SUCCESS(f"{label}:"))
+        for line in result.split("; "):
+            self.stdout.write(f"  - {line}")

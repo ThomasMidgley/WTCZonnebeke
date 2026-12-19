@@ -43,10 +43,14 @@ class Graph:
             time.sleep(min(int(response.headers.get("Retry-After", 5)), 30))
         return response
 
-    def get_all(self, url, params=None, action="lezen uit Microsoft 365"):
+    def get_all(self, url, params=None, action="lezen uit Microsoft 365", advanced=False):
+        """`advanced`: geavanceerde zoekopdracht (nodig voor sommige filters op proxyAddresses)."""
         items = []
+        headers = {"ConsistencyLevel": "eventual"} if advanced else None
+        if advanced:
+            params = {**(params or {}), "$count": "true"}
         while url:
-            response = self.request("GET", url, params=params)
+            response = self.request("GET", url, params=params, headers=headers)
             check(response, action)
             data = response.json()
             items.extend(data.get("value", []))
@@ -76,6 +80,32 @@ def wanted_members(settings):
     return {member.email.lower(): str(member) for member in Member.objects.exclude(email="")}
 
 
+def member_list_notes(settings):
+    """Waarom leden uit Cyql niet (apart) in de groep kunnen komen: testmodus, geen adres, gedeeld adres."""
+    if settings.member_group_test_emails:
+        return [f"TESTMODUS: enkel {len(settings.member_group_test_emails)} testadressen in plaats van alle leden "
+                "(maak 'enkel deze adressen (test)' leeg bij Cyql > Instellingen)"]
+    notes = []
+    without = [str(member) for member in Member.objects.filter(email="")]
+    if without:
+        notes.append(f"{len(without)} leden zonder e-mailadres in Cyql: {names(without)}")
+    shared = {}
+    for member in Member.objects.exclude(email=""):
+        shared.setdefault(member.email.lower(), []).append(str(member))
+    shared = {email: people for email, people in shared.items() if len(people) > 1}
+    if shared:
+        notes.append(
+            f"{len(shared)} adressen gedeeld door meerdere leden (krijgen samen één keer de mail): "
+            + names(f"{email} ({' en '.join(people)})" for email, people in sorted(shared.items()))
+        )
+    return notes
+
+
+def names(items, limit=10):
+    items = list(items)
+    return ", ".join(items[:limit]) + (f" en nog {len(items) - limit}" if len(items) > limit else "")
+
+
 def token_roles(token=None):
     """De rechten (roles) die Microsoft echt in het token van de app zet. Enkel om te controleren."""
     import base64
@@ -86,15 +116,31 @@ def token_roles(token=None):
     return sorted(data.get("roles", [])), data.get("tid", ""), data.get("app_displayname", "")
 
 
+def quote(value):
+    return value.replace("'", "")
+
+
 def find_group(graph, address):
-    groups = graph.get_all("/groups", {"$filter": f"mail eq '{address.replace(chr(39), '')}'", "$select": "id"}, "groep opzoeken")
+    """Geeft (id, primair adres). Vindt de groep ook via een oud adres (alias), bv. na een domeinwissel."""
+    address = quote(address.strip().lower())
+    groups = graph.get_all("/groups", {"$filter": f"mail eq '{address}'", "$select": "id,mail"}, "groep opzoeken")
+    if not groups:
+        groups = graph.get_all(
+            "/groups",
+            {"$filter": f"proxyAddresses/any(p:p eq 'smtp:{address}')", "$select": "id,mail"},
+            "groep opzoeken",
+            advanced=True,
+        )
     if not groups:
         raise MemberGroupError(f"geen groep gevonden met adres {address}")
-    return groups[0]["id"]
+    return groups[0]["id"], (groups[0].get("mail") or address).lower()
 
 
 def user_addresses(user):
-    return {address.lower() for address in [user.get("mail"), *(user.get("otherMails") or [])] if address}
+    """Alle adressen van een gebruiker, ook aliassen (bv. het oude domein van een bestuurslid)."""
+    addresses = [user.get("mail"), *(user.get("otherMails") or [])]
+    addresses += [p.split(":", 1)[1] for p in user.get("proxyAddresses") or [] if p.lower().startswith("smtp:")]
+    return {address.lower() for address in addresses if address}
 
 
 def sync_member_group(graph=None, deadline=None, dry_run=False):
@@ -108,11 +154,14 @@ def sync_member_group(graph=None, deadline=None, dry_run=False):
         return "niet ingesteld"
     wanted = wanted_members(settings)
     graph = graph or Graph()
-    group_id = find_group(graph, settings.member_group)
+    group_id, group_mail = find_group(graph, settings.member_group)
+    notes = member_list_notes(settings)
+    if group_mail != settings.member_group.strip().lower():
+        notes.insert(0, f"het primaire adres van de groep is nu {group_mail}: pas het adres aan bij Cyql > Instellingen")
     unreadable = 0
     users = graph.get_all(
         f"/groups/{group_id}/members/microsoft.graph.user",
-        {"$select": "id,mail,otherMails,userType", "$top": "999"},
+        {"$select": "id,mail,otherMails,proxyAddresses,userType", "$top": "999"},
         "groepsleden lezen",
     )
     present = set()
@@ -128,11 +177,12 @@ def sync_member_group(graph=None, deadline=None, dry_run=False):
     to_add = sorted(set(wanted) - present)
     to_remove = [guest for guest in guests if not user_addresses(guest) & set(wanted)]
     if dry_run:
-        return (
+        return "; ".join([
             f"{len(users)} groepsleden ({len(guests)} gasten, {unreadable} onleesbaar), {len(wanted)} adressen gewenst, "
-            f"zou toevoegen: {', '.join(to_add) or 'niemand'}; zou verwijderen: "
-            f"{', '.join(sorted(a for g in to_remove for a in user_addresses(g))) or 'niemand'}"
-        )
+            f"zou toevoegen: {', '.join(to_add) or 'niemand'}",
+            f"zou verwijderen: {', '.join(sorted(a for g in to_remove for a in user_addresses(g))) or 'niemand'}",
+            *notes,
+        ])
 
     added, failed, postponed = 0, [], 0
     for index, email in enumerate(to_add):
@@ -143,7 +193,7 @@ def sync_member_group(graph=None, deadline=None, dry_run=False):
             add_guest(graph, group_id, email, wanted[email])
             added += 1
         except MemberGroupError as exc:
-            failed.append(email)
+            failed.append(f"{email} ({str(exc)[:120]})")
             logger.warning("Ledengroep: %s niet toegevoegd: %s", email, exc)
 
     removed = 0
@@ -164,12 +214,12 @@ def sync_member_group(graph=None, deadline=None, dry_run=False):
     if postponed:
         parts.append(f"{postponed} volgen bij de volgende sync")
     if failed:
-        parts.append(f"niet gelukt voor {', '.join(failed[:5])}{' ...' if len(failed) > 5 else ''}")
+        parts.append(f"niet gelukt voor {len(failed)}: {names(failed, 5)}")
     if skipped_removal:
         parts.append(skipped_removal)
     if unreadable:
         parts.append(f"van {unreadable} groepsleden is het adres niet leesbaar (recht User.Read.All?), zij blijven staan")
-    return ", ".join(parts)
+    return "; ".join([", ".join(parts), *notes])
 
 
 def add_guest(graph, group_id, email, name):
@@ -184,8 +234,13 @@ def add_guest(graph, group_id, email, name):
             "sendInvitationMessage": False,
         },
     )
-    check(response, "gast aanmaken")
-    user_id = response.json()["invitedUser"]["id"]
+    if response.status_code >= 400:
+        # Bv. een adres van de eigen tenant (bestuurslid, ook een oud domein): geen gast, maar de bestaande gebruiker.
+        user_id = existing_user(graph, email)
+        if not user_id:
+            check(response, "gast aanmaken")
+    else:
+        user_id = response.json()["invitedUser"]["id"]
     response = graph.request(
         "POST",
         f"/groups/{group_id}/members/$ref",
@@ -194,3 +249,14 @@ def add_guest(graph, group_id, email, name):
     if response.status_code == 400 and "already exist" in response.text:
         return
     check(response, "toevoegen aan de groep")
+
+
+def existing_user(graph, email):
+    address = quote(email)
+    users = graph.get_all(
+        "/users",
+        {"$filter": f"mail eq '{address}' or proxyAddresses/any(p:p eq 'smtp:{address}')", "$select": "id"},
+        "gebruiker opzoeken",
+        advanced=True,
+    )
+    return users[0]["id"] if users else None
