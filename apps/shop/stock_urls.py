@@ -6,6 +6,7 @@ app_name = "stock"
 urlpatterns = [
     path("", views.to_deliver, name="to_deliver"),
     path("bestelling/<int:pk>/", views.order_detail, name="order"),
+    path("bestelling/<int:pk>/lijn/<int:line_pk>/verwijderen/", views.remove_line, name="remove_line"),
     path("bestelling/<int:pk>/<slug:action>/", views.order_action, name="order_action"),
     path("voorraad/", views.stock_overview, name="stock"),
     path("voorraad/artikel/<int:pk>/", views.stock_product, name="product"),

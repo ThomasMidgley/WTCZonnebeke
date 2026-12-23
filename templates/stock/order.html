@@ -10,10 +10,16 @@
 </p>
 <ul class="lines">
   {% for line in order.lines.all %}
-    <li><strong>{{ line.quantity }}×</strong> {{ line.title }}{% if line.size %} <strong>{{ line.size }}</strong>{% endif %}{% if line.is_preorder %} <span class="badge">voorbestelling</span>{% endif %}</li>
+    <li><strong>{{ line.quantity }}×</strong> {{ line.title }}{% if line.size %} <strong>{{ line.size }}</strong>{% endif %}{% if line.is_preorder %} <span class="badge">voorbestelling</span>{% endif %}
+      {% if can_remove and line.variant_id %}
+        <form class="remove-line" method="post" action="{% url 'stock:remove_line' order.pk line.pk %}" data-confirm="{{ line.title }}{% if line.size %} {{ line.size }}{% endif %} uit deze bestelling halen? Het geld wordt niet automatisch teruggestort.">{% csrf_token %}
+          <button class="link danger" type="submit">Uit bestelling halen</button>
+        </form>
+      {% endif %}
+    </li>
   {% endfor %}
 </ul>
-{% if order.note %}<p class="note">“{{ order.note }}”</p>{% endif %}
+{% if order.note %}<p class="note">{{ order.note|linebreaksbr }}</p>{% endif %}
 <p class="meta">Betaald: € {{ order.total|euro }}{% if order.paid_at %} op {{ order.paid_at|date:"j F Y" }}{% endif %}{% if order.ready_at %} · klaar gemeld op {{ order.ready_at|date:"j F Y" }}{% endif %}</p>
 
 {% if order.status == "betaald" %}

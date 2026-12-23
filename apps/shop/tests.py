@@ -218,6 +218,38 @@ class ShopTests(ShopBase):
         movement = StockMovement.objects.get()
         self.assertEqual((movement.delta, movement.user), (-1, user))
 
+    def test_remove_line_from_package(self):
+        parts = [c.component.variants.filter(size="M").first() for c in self.pakket.components.all()]
+        self.add_to_cart(self.pakket, parts)
+        self.checkout()
+        self.webhook("checkout.session.completed")
+        order = Order.objects.get()
+        first = order.lines.first()
+        variant = first.variant
+        reserved = variant.reserved
+        user = self.stock_user()
+        self.client.force_login(user)
+        self.assertContains(self.client.get(f"/stock/bestelling/{order.pk}/"), "Uit bestelling halen")
+        self.client.post(f"/stock/bestelling/{order.pk}/lijn/{first.pk}/verwijderen/")
+        order.refresh_from_db()
+        self.assertEqual(order.lines.count(), 5)
+        self.assertEqual(variant.reserved, reserved - 1)
+        # De pakketprijs schuift door, het betaalde bedrag blijft staan.
+        self.assertEqual(sum(line.line_total for line in order.lines.all()), Decimal("180"))
+        self.assertEqual(order.total, Decimal("180"))
+        self.assertIn("verwijderd door", order.note)
+        self.assertEqual(StockMovement.objects.count(), 0)
+        self.client.post(f"/stock/bestelling/{order.pk}/geleverd/")
+        self.assertEqual(StockMovement.objects.count(), 5)
+
+    def test_remove_line_not_allowed(self):
+        order = self.paid_order()
+        line = order.lines.get()
+        self.assertFalse(services.remove_line(order, line, None))  # laatste lijn: annuleer in Stripe
+        services.mark_delivered(order, None)
+        self.assertFalse(services.remove_line(order, line, None))
+        self.assertTrue(order.lines.exists())
+
     def test_not_collected_after_four_weeks(self):
         order = self.paid_order()
         services.mark_ready(order, None)

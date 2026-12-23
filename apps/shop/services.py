@@ -213,6 +213,33 @@ def mark_not_collected(order, user):
     return True
 
 
+@transaction.atomic
+def remove_line(order, line, user):
+    """Een artikel uit een openstaande bestelling halen, bv. de kousen uit een pakket.
+
+    De reservatie vervalt meteen. Het betaalde bedrag blijft staan: terugbetalen doet de
+    penningmeester in Stripe. Wat er weg is, komt in de opmerking van de bestelling.
+    """
+    if order.status not in Order.OPEN or not line.variant_id or line.order_id != order.pk:
+        return False
+    if order.lines.exclude(pk=line.pk).count() == 0:
+        return False
+    if line.unit_price and line.package_id:
+        # De pakketprijs staat op het eerste onderdeel: schuif die door naar een ander onderdeel.
+        other = order.lines.filter(package_id=line.package_id).exclude(pk=line.pk).first()
+        if other:
+            other.unit_price = line.unit_price
+            other.save(update_fields=["unit_price"])
+    who = (user.get_full_name() or user.email or user.username) if user else "beheer"
+    size = f" {line.size}" if line.size else ""
+    remark = f"[{timezone.localdate():%d/%m/%Y}] {line.quantity}× {line.title}{size} verwijderd door {who}."
+    order.note = f"{order.note}\n{remark}".strip()
+    order.handled_by = user
+    order.save(update_fields=["note", "handled_by"])
+    line.delete()
+    return True
+
+
 # ---------------------------------------------------------------- stock
 
 

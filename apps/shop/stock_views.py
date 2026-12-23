@@ -45,7 +45,8 @@ def to_deliver(request):
 @stock_required
 def order_detail(request, pk):
     order = get_object_or_404(Order.objects.prefetch_related("lines"), pk=pk)
-    return render(request, "stock/order.html", {"order": order, "tab": "leveren"})
+    can_remove = order.status in Order.OPEN and len(order.lines.all()) > 1
+    return render(request, "stock/order.html", {"order": order, "tab": "leveren", "can_remove": can_remove})
 
 
 @stock_required
@@ -61,6 +62,19 @@ def order_action(request, pk, action):
     elif action == "niet-afgehaald" and services.mark_not_collected(order, request.user):
         messages.success(request, f"Bestelling {order.number} is niet afgehaald. De kledij is weer beschikbaar.")
         return redirect("stock:to_deliver")
+    else:
+        messages.error(request, "Dat kan niet voor deze bestelling.")
+    return redirect("stock:order", pk=order.pk)
+
+
+@stock_required
+@require_POST
+def remove_line(request, pk, line_pk):
+    order = get_object_or_404(Order, pk=pk)
+    line = get_object_or_404(order.lines, pk=line_pk)
+    title = line.title
+    if services.remove_line(order, line, request.user):
+        messages.success(request, f"{title} is uit bestelling {order.number} gehaald en weer vrij in de stock.")
     else:
         messages.error(request, "Dat kan niet voor deze bestelling.")
     return redirect("stock:order", pk=order.pk)

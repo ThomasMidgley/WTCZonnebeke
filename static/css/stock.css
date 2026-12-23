@@ -70,3 +70,5 @@ a { color: var(--accent-text); }
 .tobuy td.size { font-weight: 800; width: 30%; }
 .tobuy td.count { font-weight: 800; font-size: 1.2rem; width: 20%; text-align: center; }
 .tobuy td.orders { color: var(--muted); font-size: 0.85rem; }
+.remove-line { display: inline; margin: 0 0 0 0.5rem; }
+.remove-line button { background: none; border: 0; padding: 0.5rem 0; color: #b00020; text-decoration: underline; font: inherit; font-size: 0.9rem; cursor: pointer; min-height: 44px; }

@@ -212,6 +212,8 @@ Hier staan alle betaalde bestellingen, de oudste bovenaan. Tik op een bestelling
 
 Staat er **voorbestelling** bij een lijn, dan was die maat niet meer in voorraad toen de klant bestelde. Bestel ze bij bij Bioracer (zie het tabblad **Bestellen**) en meld de bestelling pas klaar als alles binnen is.
 
+Moet er een artikel uit een bestelling, bijvoorbeeld de kousen uit een clubpakket, tik dan bij die lijn op **Uit bestelling halen** en bevestig. Dat kan zolang de bestelling betaald of klaar is en er nog andere lijnen in staan. De reservatie vervalt meteen, zodat het artikel weer vrij is in de stock, en in de opmerking van de bestelling komt wie wat verwijderde. Het betaalde bedrag blijft staan; moet er iets terug, dan stort de penningmeester dat terug in Stripe.
+
 De knop **Niet afgehaald: terug in voorraad** verschijnt pas 4 weken nadat je de bestelling klaar meldde. Het geld wordt niet automatisch teruggestort; dat regelt de penningmeester.
 
 ### Tabblad Bestellen
